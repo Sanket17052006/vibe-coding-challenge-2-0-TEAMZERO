@@ -29,7 +29,7 @@ export function routeHarness(relativePath, state, actor, options = {}) {
       mutateStore: (mutator) => { const task = mutationQueue.then(() => mutator(state)); mutationQueue = task.then(() => undefined, () => undefined); return task; },
       hashPassword: async () => ({ salt: "isolated-test-salt", hash: "isolated-test-hash" }),
       getStore: async () => state,
-      recordAudit: (...args) => state.auditEvents.push({ actorId: args[1], action: args[2], targetId: args[3] }),
+      recordAudit: (...args) => state.auditEvents.push({ academyId: state.users.find(user => user.id === args[1])?.academyId ?? "", actorId: args[1], action: args[2], targetId: args[3] }),
     },
     http: {
       readJsonBody: async (request) => request.body,

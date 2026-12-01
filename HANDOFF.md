@@ -1,16 +1,16 @@
 # KhelGrid Development Handoff
 
-Last updated: 2026-11-07 (Asia/Calcutta)
+Last updated: 2026-12-01 (Asia/Calcutta)
 
 ## Read this first
 
-This handoff records the inspected codebase and the latest integration-testing state. The branch reference in .git/HEAD is feature/multisport-performance-analytics. The previously observed worktree had substantial uncommitted changes. This task is intended to add only this file. Git command execution failed during this handoff because the sandbox process helper could not set permissions, so refresh git status before doing anything else; do not assume the inventory below is unchanged.
+This handoff records the inspected codebase and integration-testing state on `feature/multisport-performance-analytics`. The open-registration and role-dashboard implementation is present at branch commit `513f2bc`; subsequent validation/documentation corrections may remain uncommitted. Always refresh Git status and preserve the worktree.
 
 Do not open, print, copy, or edit .env.local. Do not connect to production MongoDB, send live email, commit, push, merge, create a PR, or deploy unless the owner later explicitly changes those instructions.
 
 ## 1. Project overview and problem
 
-KhelGrid is a responsive sports-academy operations workspace for one configured academy in Dumka, Jharkhand. It brings roster management, training attendance, fixtures, results, player performance and trial shortlisting into one role-aware application. It is intentionally not a multi-academy platform. Existing academy identity is reused; a fresh database needs explicit operator configuration.
+KhelGrid is a responsive sports-academy operations workspace for one academy in Dumka, Jharkhand. It brings roster management, training attendance, fixtures, results, player performance and trial shortlisting into one role-aware application. It is intentionally not a multi-academy platform. Existing academy identity is reused; a fresh store reserves a stable generated identity and creates the academy only when the first Coach verifies email.
 
 The product supports Coach, Player and Scout accounts and a catalogue of 28 sports. README tagline: “Every session. Every score. Every next play.”
 
@@ -19,7 +19,7 @@ The product supports Coach, Player and Scout accounts and a catalogue of 28 spor
 - Coaches manage academy sports, player records, registration requests, attendance, matches, scores/ratings, analytics and trial calls.
 - Players request membership, are linked by a Coach to an existing roster record, then view their own attendance, played-match history, performance and trial calls.
 - Scouts require approval and can see eligible Ready players and create/withdraw trial calls. They do not administer academy records.
-- Operators configure the one academy and production services. A fresh database requires ACADEMY_ID, ACADEMY_NAME and ACADEMY_LOCATION. Identity is not invented at signup.
+- Operators configure production services and may provide academy display name/location. A fresh store does not require a manual academy ID.
 
 ## 3. Technology stack
 
@@ -52,8 +52,8 @@ Scripts: npm run dev, npm run build, npm run start, npm test.
 
 ### Implemented in inspected code
 
-- One configured academy identity with checks rejecting multiple academy IDs or records. Existing identity is retained; fresh setup requires explicit configuration.
-- Coach/Player/Scout signup, normalized unique email validation, scrypt password hashing, email verification and approval states. Coach does not create an academy. Player submits personal details and sports, not academy code or Player ID; Coach links a verified pending request to an existing record. Scout approval remains required.
+- One academy identity with checks rejecting conflicting IDs or multiple records. Existing identity is retained; fresh signup reserves a stable ID and first Coach verification atomically creates the academy and owner.
+- Coach/Player/Scout signup, normalized unique email validation, scrypt password hashing, email verification and approval states. All verified Coaches activate immediately with selected sport permissions; the owner can change Coach permissions/access. Players submit personal details and a primary sport, not academy code or Player ID; a Coach links a verified pending request to an existing record. Scout approval remains required.
 - Existing accounts without email retain username/password login.
 - Verification/recovery token routes and pages, hash-only token persistence, expiry/single use, fragment links, generic forgot-password response, rate limits and SMTP utility.
 - Roster/sport management, session scheduling/attendance/closure, match scheduling, team sheets and individual participants, score/rating entry, history, analytics and trials.
@@ -117,7 +117,7 @@ Do not assume GET exists for a route file. GET /api/sessions returned 405 in QA,
 
 Passwords use Node scrypt with random salt and 64-byte derived key; comparison uses timing-safe equality. Session cookie is HMAC signed, HttpOnly, SameSite=Lax and Secure in production; sessionVersion invalidates old sessions. Existing no-email accounts can use username/password. Accounts with email cannot login until verified.
 
-Verification tokens are cryptographically random, stored as hashes, expire after 24 hours and are single use. Verification does not generally approve accounts; first verified owner Coach activation is a special flow, while Players/Scouts and later Coaches remain pending. Reset token expires after 30 minutes; only verified-email accounts are eligible. Reset validates password server-side, rehashes it, increments sessionVersion and does not log in automatically.
+Verification tokens are cryptographically random, stored as hashes, expire after 24 hours and are single use. Verification activates every Coach; Players and Scouts remain pending approval. Reset tokens expire after 30 minutes and only verified-email accounts are eligible. Reset validates passwords server-side, rehashes with scrypt, increments sessionVersion and does not log in automatically.
 
 Forgot password uses a generic body/status and verified-account eligibility. A one-second minimum response duration reduces obvious branch differences but does not eliminate timing leakage, especially due to synchronous SMTP/database latency.
 
@@ -142,10 +142,9 @@ app/globals.css defines the visual system: warm paper background, dark olive/gre
 
 Actual visual hierarchy, focus, keyboard, contrast, mobile layouts, console and network errors were not browser-tested in the last QA. Only root HTTP 200 was observed.
 
-## 11. Known bugs and unresolved issues
+## 11. Known limitations and unresolved issues
 
-- Actual duplicate link rejection through approval API is unverified. A second same-identity Player request exists in the temporary QA store but was not verified/approved to reach the collision path.
-- Forgot password/reset was not tested end-to-end; need invalid/expired/reused token, validation, reset success, no-auto-login and old-session rejection coverage.
+- Duplicate Player-link collision and password reset/session invalidation now pass isolated actual-HTTP testing; they still need real Mongo multi-instance coverage.
 - No dedicated non-production MongoDB was used; persistence, restart and concurrent updates remain unverified. Never use an unknown URI or .env.local.
 - No real SMTP delivery/receipt was tested. SMTP server acceptance alone does not establish inbox delivery.
 - Browser automation unavailable; UI/accessibility checks blocked.
@@ -154,19 +153,13 @@ Actual visual hierarchy, focus, keyboard, contrast, mobile layouts, console and 
 - Match time has no timezone field; it is optional local HH:mm.
 - Conflicting legacy academy references fail closed and need a reviewed/manual migration; no production migration was performed.
 - Gmail App Password was exposed in historical chat context. Value is intentionally omitted. Account owner must revoke/rotate it before real use; never reuse a value from chat/local files.
-- Git status could not be refreshed during this handoff because the shell process helper was denied by sandbox permissions.
+- The ordinary sandbox helper still encounters a Windows ACL error, but narrowly approved commands can refresh status and run validation without changing ACLs.
 
 ## 12. Branch and previously observed working-tree changes
 
 Branch reference: feature/multisport-performance-analytics. No commit/push/merge/PR/deploy occurred in the latest integration QA. Preserve all existing work; do not reset, stash or clean.
 
-Previous git status inventory, which MUST be refreshed before continuing:
-
-Modified: .env.example, README.md, app/api/academy/route.ts, app/api/auth/login/route.ts, app/api/auth/signup/route.ts, app/api/bootstrap/route.ts, app/api/matches/[id]/route.ts, app/api/matches/route.ts, app/api/users/[id]/route.ts, app/globals.css, app/page.tsx, lib/auth.ts, lib/http.ts, lib/rate-limit.ts, lib/sports.ts, lib/store.ts, lib/types.ts, package-lock.json, package.json, scripts/seed-demo.mjs.
-
-Untracked directories/files: app/api/auth/forgot-password, app/api/auth/resend-verification, app/api/auth/reset-password, app/api/auth/verify-email, app/forgot-password, app/reset-password, app/verify-email, components/, lib/email-auth.ts, lib/email-link.ts, lib/local-mongo.ts, lib/match-access.ts, lib/match-validation.ts, lib/membership.ts, lib/performance-analytics.ts, lib/single-academy.ts, lib/smtp-email.ts, lib/sport-config.ts, tests/.
-
-The above is prior observation, not a fresh status from this task. This handoff should be the only file newly created by this task.
+Fresh 2026-12-01 status: branch matches its remote at commit `513f2bc`; eight unstaged files contain the current validation/security follow-up: `.env.example`, `HANDOFF.md`, `README.md`, `docs/RELEASE_VALIDATION.md`, `package.json`, `package-lock.json`, `tests/helpers/route-harness.mjs`, and `tests/route-security.test.mjs`. Nothing is staged. `.env.local`, `.next/`, and `data/` are ignored. Refresh status before continuing because this is only a point-in-time inventory.
 
 ## 13. Recent changes and decisions
 
@@ -177,7 +170,9 @@ The above is prior observation, not a fresh status from this task. This handoff 
 - Demo seeder is guarded for loopback Mongo and does not create shared demo credentials.
 - User requested QA only, with no code edits, no production data or real email, no .env.local access and no Git publication/deployment.
 
-## 14. Tests, exact stopping point
+## 14. Historical tests and superseded stopping point
+
+The following subsection is retained as historical evidence. The incomplete duplicate-link and reset work described here was completed by the 2026-12-01 continuation at the end of this document.
 
 ### Checks from the immediately preceding QA work
 
@@ -197,11 +192,11 @@ Exact stop: created a second Player signup with same name/age as a now-linked pl
 
 A temporary test server on port 3351 and test artifacts under %TEMP% with prefix khelgrid-it- may still exist. They are not production. Do not resume against repository local data.
 
-## 15. Immediate next steps
+## 15. Immediate next steps after the 2026-12-01 continuation
 
 1. Refresh git status --short --branch and inspect complete diff. Verify branch; preserve all existing changes. Do not run cleanup.
-2. Continue in isolated test copy: hash-only fixture verification for duplicate Player request, attempt approval linking to already-bound player, assert conflict and unchanged records.
-3. Exercise forgot-password for unknown/unverified/verified; same generic body/status. Mock SMTP. Exercise valid, invalid, expired, reused reset token; mismatch/length; no automatic sign-in; old session invalidation.
+2. Do not repeat the completed isolated duplicate-link/reset workflows unless relevant code changes. Obtain a dedicated loopback MongoDB and run `scripts/check-test-mongodb.mjs` plus its `--verify` restart phase.
+3. When a browser backend is available, perform visual/mobile/accessibility QA using the checklist in `docs/RELEASE_VALIDATION.md`.
 4. Keep test harness writes in temp copy. Repo source edits are not authorized by the current request.
 5. Obtain explicit dedicated non-production MongoDB before persistence/concurrency/restart tests. Never infer or use a URI from .env.local. If unavailable, label Mongo checks BLOCKED.
 6. When browser tool is available, inspect signup/login/verification/approval/dashboard at desktop and mobile; keyboard/focus/contrast; console/network. If not available, label BLOCKED.
@@ -214,7 +209,7 @@ Requirements: Node.js 20 LTS or newer and npm. MongoDB is optional for local-onl
 
 1. Run npm ci.
 2. If setting up local config, manually copy .env.example to .env.local only when no existing file needs preservation. Supply values yourself; never commit secrets.
-3. For a truly fresh store, set ACADEMY_ID, ACADEMY_NAME, ACADEMY_LOCATION to the real fixed academy values. Existing data identity should be reused; mismatches fail closed.
+3. For a fresh store, optionally set ACADEMY_NAME and ACADEMY_LOCATION before first Coach verification. Do not configure an academy ID; the store reserves one atomically. Existing data identity is reused and conflicts fail closed.
 4. Set SESSION_SECRET to a unique random secret (at least 32 characters in production). Set MONGODB_URI/MONGODB_DB for Atlas/shared deployment. Local development may use blank MONGODB_URI and ignored data/excelrs.json.
 5. Email variables: SMTP_HOST=smtp.gmail.com, SMTP_PORT=465, SMTP_SECURE=true, SMTP_USER, SMTP_PASS (Gmail App Password), EMAIL_FROM, APP_URL. Production APP_URL must be canonical HTTPS origin without path/query. Keep credentials server-side.
 6. Start local development with npm run dev; default local origin http://localhost:3000. Common checks: npm test, npm exec tsc -- --noEmit, npm run build.
@@ -239,3 +234,11 @@ Actual HTTP testing in the preceding continuation completed the duplicate-link c
 Fresh offline validation now passes: npm ci, 84/84 npm tests, TypeScript noEmit, environment-free isolated production build, and git diff --check. Added tests invoke real route functions with mocked framework/session/storage for every configured format, cross-academy rejection, duplicate linking/ownership; identity consistency and seeder protections; exact readiness; and safe opt-in Mongo runner URI guards. These are not equivalent to HTTP/browser/real-Mongo tests.
 
 Next: follow docs/RELEASE_VALIDATION.md. The opt-in scripts/check-test-mongodb.mjs is prepared for a unique empty loopback khelgrid_test_ database, revision concurrency/shared-rate-limit checks, and a separate --verify process for restart persistence. It refuses unsafe URIs and retains test data. Real execution is BLOCKED: no local Mongo listener or Mongo/Docker executable was found. Browser remains BLOCKED with no available backend. Controlled SMTP receipt and Vercel/Atlas configuration remain UNVERIFIED; no live email was sent or production database used. No application/UI/CSS logic was changed in this offline task. No commit/push/PR/deploy. Existing MODULE_TYPELESS_PACKAGE_JSON warnings and direct-TypeScript test-runner Node compatibility are documented.
+
+## Latest continuation: complete role workflows (2026-12-01)
+
+The website no longer requires a manual academy ID. Registration atomically reserves a stable identity; the actual academy and its initial owner are created only when the first Coach verifies email. All verified Coaches activate immediately with selected sports; the owner can update sport permissions or disable non-owner access, and either operation invalidates existing Coach sessions. Players select one primary sport and age, then remain pending until a Coach links the matching unowned roster record. Scouts select sport interests and remain pending Coach approval. Role-specific history/analytics, Ready-only Scout privacy, and all existing readiness/attendance protections are preserved.
+
+Fresh isolated HTTP validation completed 10 integration groups through actual Next.js routes with a temporary JSON store and simulated recipient outbox. It covered concurrent Coach verification, all 28 sports, duplicate player-link collision, reset-token concurrency, scrypt password replacement, session invalidation, three-role authorization, Scout privacy, absent scoring rejection and exactly 75% attendance plus two scored matches. The automated suite passes 93 tests, TypeScript passes, the isolated production build passes, and dependency audit reports zero vulnerabilities after updating Next.js to 15.5.29 and overriding PostCSS to 8.5.23. The only test correction was making the route harness audit mock preserve `academyId`, matching production `recordAudit`.
+
+Still blocked/unverified: no loopback MongoDB or Docker service is installed/listening, so real Mongo CAS/restart tests were not run; the browser backend cannot start because of the Windows sandbox ACL error, so visual/mobile/accessibility QA was not performed; real SMTP inbox receipt and Vercel/Atlas configuration were not tested. No `.env.local`, production data, real email, deployment, merge or PR operation was used in this continuation.

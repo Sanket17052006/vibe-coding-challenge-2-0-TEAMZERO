@@ -19,9 +19,9 @@
 
 KhelGrid gives a coach one practical place to manage a real academy: build a player register, take attendance, schedule fixtures, record results and ratings, and see who is ready for a trial. The interface works across desktop and mobile browsers.
 
-Each deployment serves one configured academy. The app reuses an existing single academy identity. A fresh database requires an operator to configure its identity; KhelGrid does not invent or create one during Coach signup. If records reference multiple academy identities, the app fails closed and requires a reviewed migration rather than merging records automatically.
+Each deployment serves one academy. Existing data keeps its academy identity; a fresh store atomically reserves a stable internal identity during registration and creates the academy only when the first Coach verifies email. Optional `ACADEMY_NAME` and `ACADEMY_LOCATION` values control its display details. If legacy records reference multiple academy identities, the app fails closed and requires a reviewed migration rather than merging records automatically.
 
-New Coach, Player, and Scout accounts register with a verified email and require the applicable approval. Player registration collects personal details and requested sports, but no academy code or Player ID. A Coach links the verified pending account to the matching existing player record before approval. Existing accounts without email keep username/password login. The app itself does not seed demo accounts or passwords. An optional guarded local-only data seeder is documented below.
+New Coach, Player, and Scout accounts register with a verified email and choose from all 28 sports. A verified Coach activates immediately; the first becomes owner and later Coaches join the same academy with only their requested sport permissions. Players and Scouts remain pending Coach approval. Player registration collects personal details and a primary sport, but no academy code or Player ID; a Coach links the verified request to the matching existing player record. Existing accounts without email keep username/password login. The app itself does not seed demo accounts or passwords. An optional guarded local-only data seeder is documented below.
 
 ## How the desk works
 
@@ -34,7 +34,7 @@ New Coach, Player, and Scout accounts register with a verified email and require
 <details>
 <summary><strong>Coach · own the desk</strong></summary>
 
-Register for the configured academy with a verified email. The first verified Coach becomes its owner; subsequent Coaches require owner approval. Coaches manage assigned sports, players, attendance, matches, and access requests. Match structures and scoring are configured across all 28 catalogue sports.
+Register with a verified email and one or more sports. Every verified Coach activates immediately in the same academy; the first verified Coach becomes owner. The owner can change Coach sport permissions or disable a non-owner Coach, and those changes invalidate that Coach's existing sessions. Coaches manage only assigned sports, players, attendance, matches, and access requests. Match structures and scoring are configured across all 28 catalogue sports.
 </details>
 
 <details>
@@ -96,7 +96,7 @@ cp .env.example .env.local
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000). Before the first signup, configure `ACADEMY_ID`, `ACADEMY_NAME`, and `ACADEMY_LOCATION` in the local environment with the real academy identity you intend to use. With `MONGODB_URI` blank, local records go to `data/excelrs.json`; this local file is ignored by Git and is not shared between machines. Email verification requires SMTP configuration and a matching APP_URL. To clone a public repository, use its Git URL in place of `<your-repository-url>`; otherwise download the source and open a terminal in its project folder before running `npm ci`.
+Open [http://localhost:3000](http://localhost:3000). No academy ID is required: a fresh store reserves one automatically and creates the academy when its first Coach verifies email. Set optional `ACADEMY_NAME` and `ACADEMY_LOCATION` before that verification if you want display details other than the defaults. With `MONGODB_URI` blank, local records go to `data/excelrs.json`; this local file is ignored by Git and is not shared between machines. Email verification requires SMTP configuration and a matching APP_URL. To clone a public repository, use its Git URL in place of `<your-repository-url>`; otherwise download the source and open a terminal in its project folder before running `npm ci`.
 
 ### Seed a local demo (optional, local-only)
 
@@ -118,7 +118,7 @@ SESSION_SECRET="$(openssl rand -base64 48)" \
 npm run dev -- -p 3200
 ```
 
-Set `KHELGRID_DEMO_MONGODB_URI` to that same local URI and set `ACADEMY_ID`, `ACADEMY_NAME`, and `ACADEMY_LOCATION` to a fictional demo identity chosen for local use. Then seed manually:
+Set `KHELGRID_DEMO_MONGODB_URI` to that same local URI. For this guarded seeder only, also set `ACADEMY_ID`, `ACADEMY_NAME`, and `ACADEMY_LOCATION` to an explicitly chosen fictional local-demo identity; normal application signup does not use `ACADEMY_ID`. Then seed manually:
 
 ```bash
 node scripts/seed-demo.mjs
@@ -148,7 +148,7 @@ Generate a session secret with `openssl rand -base64 48`. The sample secret in `
 
 ### Deploy to Vercel
 
-For Vercel, configure server-side `MONGODB_URI`, `MONGODB_DB`, `SESSION_SECRET`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, `EMAIL_FROM`, and canonical HTTPS `APP_URL=https://khelgrid.vercel.app`. Set `ACADEMY_ID`, `ACADEMY_NAME`, and `ACADEMY_LOCATION` only when the production database has no academy record; if one exists, reuse it and ensure any configured ID matches. Never expose secrets as `NEXT_PUBLIC_*`. Use a Gmail App Password and verify sender authorization. Production variables must be configured independently in Vercel; local values do not transfer.
+For Vercel, configure server-side `MONGODB_URI`, `MONGODB_DB`, `SESSION_SECRET`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, `EMAIL_FROM`, and canonical HTTPS `APP_URL=https://khelgrid.vercel.app`. `ACADEMY_NAME` and `ACADEMY_LOCATION` are optional display settings for a fresh store; existing academy records remain authoritative. No `ACADEMY_ID` is needed. Never expose secrets as `NEXT_PUBLIC_*`. Use a Gmail App Password and verify sender authorization. Production variables must be configured independently in Vercel; local values do not transfer.
 
 ## Built with
 

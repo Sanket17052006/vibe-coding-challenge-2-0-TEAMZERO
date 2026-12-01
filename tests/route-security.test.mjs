@@ -78,6 +78,27 @@ test('academy ownership cannot transfer to a foreign Coach or by a non-owner', a
   }
 });
 
+test('only the active owner can change Coach sports or access and every change revokes sessions', async () => {
+  const state = fixture();
+  const owner = { ...coach, coachSports: ['Football'], sessionVersion: 2, emailVerifiedAt: '2026-01-01' };
+  const managed = { id: 'coach-b', academyId: 'academy-a', role: 'coach', status: 'active', isOwner: false, coachSports: ['Cricket'], sessionVersion: 4, email: 'coach-b@example.invalid', emailVerifiedAt: '2026-01-01' };
+  state.users.push(owner, managed);
+  const route = routeHarness('app/api/users/[id]/route.ts', state, owner);
+  assert.equal((await route.invoke('PATCH', managed.id, { action: 'coach-permissions', sports: ['Football', 'Swimming'] })).status, 200);
+  assert.deepEqual([...managed.coachSports], ['Football', 'Swimming']);
+  assert.equal(managed.sessionVersion, 5);
+  assert.ok(state.academies[0].sports.includes('Swimming'));
+  assert.equal((await route.invoke('PATCH', managed.id, { action: 'coach-access', status: 'declined' })).status, 200);
+  assert.equal(managed.status, 'declined');
+  assert.equal(managed.sessionVersion, 6);
+  assert.equal((await route.invoke('PATCH', owner.id, { action: 'coach-access', status: 'declined' })).status, 409);
+
+  const nonOwner = { ...managed, status: 'active', isOwner: false };
+  const before = structuredClone(state);
+  assert.equal((await routeHarness('app/api/users/[id]/route.ts', state, nonOwner).invoke('PATCH', owner.id, { action: 'coach-permissions', sports: ['Cricket'] })).status, 403);
+  assert.deepEqual(structuredClone(state), before);
+});
+
 test('Scout cannot withdraw another Scout account trial', async () => {
   const state = fixture();
   state.trials.push({ id: 'trial-a', academyId: 'academy-a', scoutId: 'other-scout', status: 'active' });
