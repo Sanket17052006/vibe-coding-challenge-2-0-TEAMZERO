@@ -1,3 +1,39 @@
+# Post-correction independent judgement
+
+**Evaluation date:** 5 December 2026, India time.
+**Evaluated tree:** TEAMZERO competition `development`, integrating `origin/main` through `190ea24`, with `6177263` as the pre-correction checkpoint.
+
+**Internal score: 88.56/100 (8.86/10), up 4.97 marks from 83.59.** This uses the same rubric and does not change the official Phase 1 result of 8.5/10.
+
+| Category | Prior | Revised | Recovered | Remaining deduction |
+|---|---:|---:|---:|---|
+| Phase 1 | 20.59/25 | 22.06/25 | 1.47 | 2.94 remains. The live URL is unverified, MongoDB concurrency evidence is incomplete for server-side rules, and hosted credentials/environment isolation were not inspected. Criterion 02 stays excluded from the adjusted denominator. |
+| Phase 2 | 27/30 | 28/30 | 1 | 2 remain for unverified live MongoDB assignment contention. |
+| UI/UX | 11/15 | 13/15 | 2 | 2 remain for incomplete browser walkthroughs of scoring and roster setup at all sizes, and detailed keyboard, replacement and chart interaction coverage. |
+| Backend/integrity | 8/10 | 8/10 | 0 | 2 remain for live database persistence and concurrent edit/lock and duplicate-request verification. Those limitations are accepted under the protected MongoDB scope. |
+| Security/dependencies | 8.5/10 | 8.5/10 | 0 | 1.5 remains for hosted settings and the limits of targeted security testing. The presence of demo functionality carries no penalty. |
+| Testing/submission | 8.5/10 | 9/10 | 0.5 | 1 remains for the unverified submitted live URL. The final build now covers the merged and corrected tree, and the rendered trial smoke is reproducible. |
+
+## Changed verdicts and evidence
+
+- **Phase 1 criterion 03, Met locally.** All three credential-login and logout-cookie paths passed, invalid credentials and role mismatch were refused, and all three quick-login buttons worked in rendered Chrome. Hosted access is separately unverified under criterion 05. See `app/api/auth/login/route.ts:8`, `scripts/smoke-phase2.mjs:64` and `scripts/smoke-phase2-browser.mjs:73`.
+- **Phase 1 criterion 06, Met.** Direct API smoke created Cricket, Football and dual-sport players with the same name and distinct IDs. Invalid input and Scout/Player creation were refused. Bootstrap returned the created records and excluded an out-of-academy record. A rendered player-creation form walkthrough remains outside the browser evidence. See `app/api/players/route.ts:8` and `scripts/smoke-phase2.mjs:73`.
+- **Phase 2 criterion 04, Met.** The shared Cricket calculation prefers completed event evidence, uses a saved score when batting detail is absent, distinguishes a real zero from a missing score, and reconciles duplicate representations by match ID. The mixed regression verifies that readiness, Trial Squad ranking, career match-score averages and statistical queries agree, and that batting average remains independent. See `lib/domain/cricket/match-score.ts:6`, `lib/domain/cricket/metrics.ts:8` and `tests/cricket-scoring.test.mjs`.
+- Portrait cards include expandable sport-specific recorded statistics and recent form. Comparisons support recorded metrics, use per-metric scales and show unavailable values explicitly. The API returns Player personal results and Scout-authorised selections only. Coach filters and permanent-lock confirmation were exercised in Chrome. See `lib/domain/scouting/squad-performance.ts:6` and `components/scouting/TrialSquads.tsx:14`.
+
+**Verdicts:** Phase 1 has 14 Met, 2 Partly Met, 0 Not Met, 2 Unverified. Phase 2 has 14 Met, 0 Partly Met, 0 Not Met, 1 Unverified. The prior criterion tables below remain the reference for unchanged individual verdicts.
+
+## Final evidence and disposition
+
+- The complete suite passed **86 tests, zero failures**. TypeScript, final production build, demo integrity, and whitespace checks passed. Demo integrity read 60 players, 394 fixtures and 322 sessions from the existing local dataset. The dependency audit returned zero known vulnerabilities. Dependencies and the MongoDB storage implementation, configuration and migration tooling are unchanged.
+- The isolated API smoke passed mandatory cases A–E, credential login/logout and creation checks, both sports' compatible roster history and starts, Player report denial, Scout visibility, statistical query and locked snapshots. The installed Chrome run passed Coach at 1440 px, Scout at 768 px and Player at 390 px. The checked views had no page overflow or uncaught runtime exceptions. Hosted deployment, full rendered scoring/roster workflows and live MongoDB checks were not exercised.
+- Resolved conflicts against the fetched `main` in competition `development`. Preserved contributions for India-local match dates, generator dates, Scout sport eligibility and hosted demo login. The three existing quick-login buttons and demo endpoint are retained. The hosted standard-login fallback is limited to the existing fictional academy and matching roles. No hosted changes or deployment were made.
+- **Recommendation:** Submit the PR for review. No mandatory functional blocker was found in the executed checks. Keep hosted verification and accepted MongoDB evidence limitations visible, and verify remote checks before merging.
+
+---
+
+## Historical pre-correction evaluation
+
 # Excelrs Vibe Coding Challenge 2.0 | Independent review
 
 **Evaluation date:** 5 December 2026, India time

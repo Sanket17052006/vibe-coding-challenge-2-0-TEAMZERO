@@ -1,3 +1,4 @@
+import { todayInIndia } from "../../../../../lib/date-utils";
 import { requireMatchAttendance } from "../../../../../lib/domain/match-attendance";
 import { randomUUID } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
@@ -85,7 +86,7 @@ export async function POST(request: NextRequest, { params }: Context) {
       if (!match.football) return { error: "Football match has not been configured.", status: 409 };
       let football = match.football;
       if(["start","event","finish"].includes(body.action)) requireMatchAttendance(draft,match,[...football.homeXI,...football.homeBench].flatMap(player=>player.academyPlayerId?[player.academyPlayerId]:[]));
-      if(["start","event","finish"].includes(body.action)&&match.date>new Date().toISOString().slice(0,10)) return {error:"Match events cannot be recorded before the scheduled date.",status:409};
+      if(["start","event","finish"].includes(body.action)&&match.date>todayInIndia()) return {error:"Match events cannot be recorded before the scheduled date.",status:409};
       if (body.action === "start") football = startFootballMatch(football);
       else if (body.action === "event") {
         if (!body.event || typeof body.event !== "object" || Array.isArray(body.event) || !eventTypes.has(body.event.type) || !periods.has(body.event.period) || !["home", "away"].includes(body.event.team)) return { error: "Provide a valid Football match event.", status: 400 };

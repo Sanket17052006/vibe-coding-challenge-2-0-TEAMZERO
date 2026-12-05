@@ -741,3 +741,8 @@ html,body{font-size:17px}
 .squad-bar span {display:block;height:100%;background:#60781d}
 .squad-lock {width:min(34rem,calc(100% - 2rem));max-height:calc(100% - 2rem);padding:1.25rem;border:1px solid var(--line);border-radius:.75rem}
 .squad-lock::backdrop {background:#17200ab3}
+
+.squad-performance {margin:.65rem 0;border-top:1px solid var(--line);padding-top:.5rem}
+.squad-performance summary {font-size:.85rem;font-weight:650;cursor:pointer}
+.squad-performance dl {margin:.55rem 0}
+.squad-performance li {justify-content:space-between;font-size:.8rem}

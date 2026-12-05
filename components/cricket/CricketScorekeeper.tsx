@@ -1,4 +1,5 @@
 "use client";
+import { getPlayerSports } from "../../lib/player-display";
 import { RosterPicker, OppositionSlots } from "./RosterPicker";
 import { InningsCards } from "./InningsCards";
 import { FormEvent, useEffect, useState } from "react";
@@ -43,7 +44,7 @@ export function CricketScorekeeper({matchId,players,role,scheduledFormat,onChang
       if (!data?.presentIds) { setMessage("Create and close Cricket attendance for this match date before restoring the roster."); return; }
       const previous = data.previous?.find(row => row.format === format && row.size === playersPerSide);
       if (!previous) { setMessage("No previous roster matches this Cricket format and team size."); return; }
-      const allowed = new Set(players.filter(player => player.active && (player.sports ?? [player.sport]).includes("Cricket") && data.presentIds?.includes(player.id)).map(player => player.id));
+      const allowed = new Set(players.filter(player => player.active && getPlayerSports(player).includes("Cricket") && data.presentIds?.includes(player.id)).map(player => player.id));
       const restored = [...new Set(previous.homeIds)].filter(id => allowed.has(id));
       setHomeIds(restored);
       if (previous.away) {

@@ -31,7 +31,7 @@ const matches = sessions.map(session => ({
   id: `match-${session.id}`, academyId, sport: session.sport, date: session.date, opponent: "Acceptance XI", status: "played",
   scores: session.playerIds.map((playerId, index) => ({ playerId, value: (10 - index) * (session.sport === "Football" ? 1 : 10) })),
 }));
-await writeFile(fixture, JSON.stringify({ academies: seed.academies, users, players, sessions, matches, trials: [], auditEvents: [] }), { flag: "wx" });
+await writeFile(fixture, JSON.stringify({ academies: seed.academies, users, players: [...players, { ...players[0], id: "DEMO-FOREIGN", academyId: "other-academy" }], sessions, matches, trials: [], auditEvents: [] }), { flag: "wx" });
 const server = spawn(process.execPath, ["node_modules/next/dist/bin/next", "dev", "--hostname", "127.0.0.1", "--port", port], {
   env: { ...process.env, NODE_ENV: "development", KHELGRID_DATA_FILE: fixture, KHELGRID_LOCAL_DATA: "1",
     MONGODB_URI: "", SMTP_USER: "", SMTP_PASS: "", APP_URL: base },
@@ -58,6 +58,30 @@ try {
   }));
   await request("/api/auth/demo", { method: "POST", body: { role: "constructor" }, expected: 400 });
   await request("/api/auth/login", { method: "POST", body: { username: "coach.jan", password: "incorrect" }, expected: 401 });
+  const names = { coach: "coach.jan", scout: "scout.rohan", player: "player.aarav" };
+  for (const [role, username] of Object.entries(names)) {
+    const signedIn = await request("/api/auth/login", { method: "POST", body: { username, password: "demo123", demoRole: role } });
+    assert.equal(signedIn.data.user.role, role);
+    assert.equal((await request("/api/bootstrap", { cookie: signedIn.cookie })).data.user.role, role);
+    const signedOut = await request("/api/auth/logout", { cookie: signedIn.cookie, method: "POST", body: {} });
+    assert.equal(signedOut.cookie?.split("=")[1], "");
+  }
+  await request("/api/auth/login", { method: "POST", body: { username: names.player, password: "demo123", demoRole: "coach" }, expected: 403 });
+  const createPlayer = (body, expected, cookie = coach) => request("/api/players", { method: "POST", body, cookie, expected });
+  for (const cookie of [scout, player]) await createPlayer({ name: "No access", age: 20, sport: "Cricket" }, 403, cookie);
+  for (const body of [{ name: "Bad age", age: 4, sport: "Cricket" }, { name: "Bad sport", age: 20, sport: "Rugby" }, { age: 20, sport: "Cricket" }, {name:{}, age:[20], sport:"Cricket"}, []]) await createPlayer(body, 400);
+  const created = [];
+  for (const sports of [["Cricket"], ["Football"], ["Cricket", "Football"]]) {
+    const result = await createPlayer({ name: "Same name", age: 20, sports }, 201);
+    assert.deepEqual(result.data.player.sports, sports);
+    created.push(result.data.player.id);
+  }
+  assert.equal(new Set(created).size, 3);
+  const refreshed = (await request("/api/bootstrap", { cookie: coach })).data;
+  assert.ok(created.every(id => refreshed.players.some(row => row.id === id)));
+  assert.ok(!refreshed.players.some(row => row.id === "DEMO-FOREIGN"));
+  await request("/api/players/DEMO-FOREIGN", { cookie: coach, method: "PATCH", body: { bio: "Invalid change" }, expected: 404 });
+  console.log("Phase 1: three credential logins and logout cookies, role mismatch, valid Cricket/Football/dual-sport creation, malformed input and cross-academy isolation passed.");
   const endpoint = "/api/trial-squads";
   await request(endpoint, { expected: 401 });
   const mutation = (body, expected = 200, cookie = coach) => request(endpoint, { method: "POST", body, cookie, expected });
@@ -171,6 +195,10 @@ try {
   assert.equal(query.data.interpretation.metric, "averageMatchScore");
   assert.ok(query.data.rows.length >= 5);
   console.log("Statistical query API and all three demo logins passed.");
+  if (process.env.KHELGRID_SMOKE_CHROME) {
+    const { checkRenderedTrialSquads } = await import("./smoke-phase2-browser.mjs");
+    await checkRenderedTrialSquads(base, process.env.KHELGRID_SMOKE_CHROME);
+  }
 } catch (error) {
   console.error(logs);
   throw error;

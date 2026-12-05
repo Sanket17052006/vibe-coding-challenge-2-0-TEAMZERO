@@ -8,6 +8,7 @@ import { displayLabel } from "../../../lib/display-labels";
 import { isSupportedSport } from "../../../lib/sports";
 import { getStore, mutateStore, recordAudit } from "../../../lib/store";
 import { trialPool, trialReservation, trialSquadSize } from "../../../lib/domain/scouting/trial-squad";
+import { squadPerformance } from "../../../lib/domain/scouting/squad-performance";
 import type { TrialSquad } from "../../../lib/types";
 
 export async function GET() {
@@ -16,6 +17,7 @@ export async function GET() {
     const state = await getStore();
     const sessions = state.sessions.filter(row => row.academyId === actor.academyId);
     const matches = state.matches.filter(row => row.academyId === actor.academyId);
+    const performance = new Map<string, ReturnType<typeof squadPerformance>>();
     const pools = new Map<TrialSquad["sport"], ReturnType<typeof trialPool>>();
     const squads = (state.trialSquads ?? []).filter(squad => squad.academyId === actor.academyId)
       .sort((a, b) => b.date.localeCompare(a.date)).flatMap<Record<string, unknown>>(squad => {
@@ -29,22 +31,26 @@ export async function GET() {
           const own = scores.find(row => row.playerId === actor.playerId);
           return own ? [{ ...info, included: squad.selectedIds.includes(own.playerId), average: own.average, scoredMatches: own.scoredMatches }] : [];
         }
-        const card = (row: (typeof pool)[number], score = scores.find(entry => entry.playerId === row.player.id)) => {
+        const card = (row: (typeof pool)[number], includePerformance = false) => {
+          const score = scores.find(entry => entry.playerId === row.player.id);
           const profile = sport === "Cricket"
             ? state.cricketProfiles?.find(entry => entry.academyId === actor.academyId && entry.playerId === row.player.id)?.primaryRole
             : state.footballProfiles?.find(entry => entry.academyId === actor.academyId && entry.playerId === row.player.id)?.primaryPosition;
           const stats = sportStatsForPlayer(row.player, sessions, matches).find(entry => entry.sport === sport);
+          const position = profile ? displayLabel(profile) : row.player.sport === sport ? displayLabel(row.player.position ?? "") : "";
+          const key = sport + ":" + row.player.id;
+          if (includePerformance && !performance.has(key)) performance.set(key, squadPerformance(sport, row.player.id, position, matches));
           return { playerId: row.player.id, name: row.player.name, photo: row.player.photoDataUrl,
-            position: profile ? displayLabel(profile) : row.player.sport === sport ? displayLabel(row.player.position ?? "") : "",
+            position, performance: includePerformance ? performance.get(key) : undefined,
             average: score?.average ?? null, scoredMatches: score?.scoredMatches ?? 0, ready: row.ready,
             playedMatches: stats?.matches ?? null, attendance: actor.role === "coach" ? stats?.attendance ?? null : undefined };
         };
         const selected = squad.selectedIds.flatMap(playerId => {
           const row = pool.find(entry => entry.player.id === playerId);
           if (actor.role === "scout" && (!row?.ready || !canScoutPlayer(row.player))) return [];
-          if (row) return [card(row)];
+          if (row) return [card(row, true)];
           const score = scores.find(entry => entry.playerId === playerId);
-          return [{ playerId, name: "Unavailable player", position: "", photo: undefined, attendance: undefined, ready: false, playedMatches: null,
+          return [{ playerId, name: "Unavailable player", position: "", photo: undefined, performance: undefined, attendance: undefined, ready: false, playedMatches: null,
             average: score?.average ?? null, scoredMatches: score?.scoredMatches ?? 0 }];
         });
         if (actor.role === "scout") return [{ id, sport, date, status, selected }];

@@ -1,6 +1,6 @@
 import type { Match, Player, Session } from "./types.ts";
 import type { Sport } from "./sports.ts";
-import { deriveInningsScorecard } from "./domain/cricket/scoring.ts";
+import { cricketMatchScore, distinctCricketMatches } from "./domain/cricket/match-score.ts";
 
 export type SportStat = {
   sport: Sport;
@@ -35,7 +35,9 @@ export function closedSessionsForPlayer(player: Player, sport: Sport, sessions: 
 }
 
 export function playedMatchesForPlayer(player: Player, sport: Sport, matches: Match[]): Match[] {
-  return [...new Map(matches.filter(match => match.academyId === player.academyId && playerParticipatedInPlayedMatch(player.id, sport, match)).map(match => [match.id, match])).values()];
+  const scoped = matches.filter(match => match.academyId === player.academyId && match.sport === sport && match.status === "played");
+  const distinct = sport === "Cricket" ? distinctCricketMatches(scoped) : [...new Map(scoped.map(match => [match.id, match])).values()];
+  return distinct.filter(match => playerParticipatedInPlayedMatch(player.id, sport, match));
 }
 
 export function sportStatsForPlayer(player: Player, sessions: Session[], matches: Match[]): SportStat[] {
@@ -53,16 +55,7 @@ export function sportStatsForPlayer(player: Player, sessions: Session[], matches
       .map((score) => score.rating as number));
     const averageRating = ratings.length ? Math.round((ratings.reduce((total, rating) => total + rating, 0) / ratings.length) * 10) / 10 : null;
     const ready = attendance >= 75 && played.length >= 2;
-    const totalScore = played.reduce((total, match) => {
-      if (sport === "Cricket" && match.cricket) {
-        const runs = match.cricket.innings.reduce((sum, innings) => {
-          const battingXI = innings.battingSide === "home" ? match.cricket!.homeXI : match.cricket!.awayXI;
-          return sum + (battingXI.some((entry) => entry.id === player.id) ? deriveInningsScorecard(match.cricket!, innings).batters[player.id]?.runs ?? 0 : 0);
-        }, 0);
-        return total + runs;
-      }
-      return total + (match.scores.find((score) => score.playerId === player.id)?.value ?? 0);
-    }, 0);
+    const totalScore = played.reduce((total, match) => total + (sport === "Cricket" ? cricketMatchScore(match, player.id) ?? 0 : match.scores.find(score => score.playerId === player.id)?.value ?? 0), 0);
     return {
       sport,
       attendance: Math.floor(attendance * 10) / 10,

@@ -10,8 +10,8 @@ export async function POST(request: NextRequest) {
     const actor = await requireRole("coach");
     const body = await readJsonBody(request);
     if (!body) return badRequest("Send player details as a JSON object.");
-    const name = String(body.name || "").trim();
-    const age = Number(body.age);
+    const name = typeof body.name === "string" ? body.name.trim() : "";
+    const age = typeof body.age === "number" || typeof body.age === "string" ? Number(body.age) : NaN;
     const sportValues = Array.isArray(body.sports)
       ? [...new Set(body.sports.map((value: unknown) => String(value).trim()))]
       : [String(body.sport || "").trim()];

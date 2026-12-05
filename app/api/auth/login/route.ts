@@ -17,6 +17,9 @@ export async function POST(request: NextRequest) {
   if (!username || !password) return NextResponse.json({ error: "Enter your username and password." }, { status: 400 });
   const state = await getStore();
   const user = state.users.find((entry) => entry.username.toLowerCase() === username);
+  if (body.demoRole !== undefined && (state.academies.length !== 1 || user?.academyId !== "academy-demo" || user.role !== body.demoRole)) {
+    return NextResponse.json({ error: "This environment is not an isolated demo." }, { status: 403 });
+  }
   if (!user || !isAuthorizedAccount(state, user) || user.status !== "active" || !emailAllowsLogin(user) || !(await verifyPassword(password, user.passwordSalt, user.passwordHash))) {
     return NextResponse.json({ error: "Username or password is incorrect. If your account is pending, ask the coach to approve it." }, { status: 401, headers: { "Cache-Control": "no-store" } });
   }

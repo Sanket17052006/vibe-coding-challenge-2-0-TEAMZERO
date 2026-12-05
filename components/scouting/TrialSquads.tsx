@@ -1,9 +1,9 @@
-﻿"use client";
+"use client";
 
 import { FormEvent, useEffect, useRef, useState } from "react";
 import type { Sport } from "../../lib/sports";
 
-type Card = { playerId: string; name: string; photo?: string; position: string; ready: boolean; average: number | null; scoredMatches: number; playedMatches: number | null; attendance?: number | null; unavailable?: string };
+type Card = { playerId: string; name: string; photo?: string; position: string; ready: boolean; average: number | null; scoredMatches: number; playedMatches: number | null; attendance?: number | null; unavailable?: string; performance?: { metrics: Record<string, number | null>; recent: { date: string; value: number; label: string }[] } };
 type Squad = { id: string; sport: Sport; date: string; status: "draft" | "locked"; revision?: number; selected?: Card[]; candidates?: Card[]; manuallyAdjusted?: boolean; lockedAt?: string; included?: boolean; average?: number | null; scoredMatches?: number };
 type Comparison = "average" | "playedMatches" | "attendance";
 
@@ -11,18 +11,19 @@ const labels: Record<Comparison, string> = { average: "Average match score", pla
 const avg = (value: number | null | undefined) => value == null ? "No recorded score" : value.toFixed(2);
 
 function SquadComparison({ players, coach }: { players: Card[]; coach: boolean }) {
-  const [metric, setMetric] = useState<Comparison>("average");
-  const selected = players.map(player => ({ ...player, value: player[metric] ?? null }));
-  const maximum = metric === "attendance" ? 100 : Math.max(0, ...selected.map(row => row.value ?? 0));
+  const [metric, setMetric] = useState<string>("average");
+  const sportMetrics = [...new Set(players.flatMap(player => Object.keys(player.performance?.metrics ?? {})))].filter(key => players.some(player => player.performance?.metrics[key] != null));
+  const selected = players.map(player => ({ ...player, value: metric in labels ? player[metric as Comparison] ?? null : player.performance?.metrics[metric] ?? null }));
+  const maximum = metric === "attendance" || metric.endsWith("(%)") ? 100 : Math.max(0, ...selected.map(row => row.value ?? 0));
   return <section className="squad-comparison" aria-label="Squad comparison">
-    <label>Compare selected players<select value={metric} onChange={event => setMetric(event.target.value as Comparison)}>
-      <option value="average">Average match score</option><option value="playedMatches">Played matches</option>{coach && <option value="attendance">Attendance</option>}
+    <label>Compare selected players<select value={metric} onChange={event => setMetric(event.target.value)}>
+      <option value="average">Average match score</option><option value="playedMatches">Played matches</option>{coach && <option value="attendance">Attendance</option>}{sportMetrics.map(key => <option key={key} value={key}>{key}</option>)}
     </select></label>
-    <p className="form-hint">{labels[metric]} · baseline 0 · scale maximum {maximum.toLocaleString()}</p>
-    <ul>{selected.map(player => <li key={player.playerId}>
+    <p className="form-hint">{labels[metric as Comparison] ?? metric} · baseline 0 · scale maximum {maximum.toLocaleString()}</p>
+    <ul>{selected.map(player => <li key={player.playerId} title={`${player.name}: ${player.value ?? "Unavailable"} ${labels[metric as Comparison] ?? metric}`}>
       <span>{player.name}</span>
       {player.value !== null && <span className="squad-bar" aria-hidden="true"><span style={{ width: maximum ? `${player.value / maximum * 100}%` : "0%" }} /></span>}
-      <strong>{player.value === null ? "Unavailable" : metric === "average" ? avg(player.value) : `${player.value}${metric === "attendance" ? "%" : ""}`}</strong>
+      <strong>{player.value === null ? "Unavailable" : metric === "average" ? avg(player.value) : `${player.value}${metric === "attendance" || metric.endsWith("(%)") ? "%" : ""}`}</strong>
     </li>)}</ul>
   </section>;
 }
@@ -148,6 +149,13 @@ export function TrialSquads({ role, sport, onProfile }: { role: "coach" | "scout
           <div><dt>Played matches</dt><dd>{player.playedMatches ?? "Unavailable"}</dd></div>
           {coach && <div><dt>Attendance</dt><dd>{player.attendance == null ? "Unavailable" : `${player.attendance}%`}</dd></div>}
         </dl>
+        {player.performance && <details className="squad-performance">
+          <summary>Performance and recent form</summary>
+          {Object.values(player.performance.metrics).some(value => value !== null) ? <dl>{Object.entries(player.performance.metrics).filter(([, value]) => value !== null).map(([label,value]) =>
+            <div key={label}><dt>{label}</dt><dd>{Number(value).toLocaleString(undefined, {maximumFractionDigits: 2})}</dd></div>)}</dl> : <p>Detailed event statistics unavailable.</p>}
+          {player.performance.recent.length > 0 && <ul aria-label="Recent recorded performances">{player.performance.recent.map((row,index) =>
+            <li key={`${row.date}-${index}`}><time dateTime={row.date}>{row.date}</time><strong>{row.label} {row.value}</strong></li>)}</ul>}
+        </details>}
         <div className="squad-card-actions">
           {onProfile && player.playedMatches !== null && <button type="button" className="button button-quiet" onClick={() => onProfile(player.playerId)}>View profile</button>}
           {editable && <button type="button" className="button button-quiet" disabled={pending} onClick={() => { setOutgoing(player.playerId); setIncoming(""); }}>Replace player</button>}

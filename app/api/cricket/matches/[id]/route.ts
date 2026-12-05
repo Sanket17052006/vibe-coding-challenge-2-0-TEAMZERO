@@ -1,3 +1,4 @@
+import { todayInIndia } from "../../../../../lib/date-utils";
 import { requireMatchAttendance } from "../../../../../lib/domain/match-attendance";
 import { randomUUID } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
@@ -80,7 +81,7 @@ export async function POST(request: NextRequest, { params }: Context) {
       let cricket = match.cricket;
       const startingRevision = cricket.revision;
       if(["startInnings","delivery"].includes(body.action)) requireMatchAttendance(draft,match,cricket.homeXI.flatMap(player=>player.academyPlayerId?[player.academyPlayerId]:[]));
-      if(["startInnings","delivery"].includes(body.action)&&match.date>new Date().toISOString().slice(0,10)) return {error:"Match scoring cannot be recorded before its scheduled date.",status:409};
+      if(["startInnings","delivery"].includes(body.action)&&match.date>todayInIndia()) return {error:"Match scoring cannot be recorded before its scheduled date.",status:409};
       if (body.action === "startInnings") {
         match.cricket = startCricketInnings(cricket, { strikerId: String(body.strikerId ?? ""), nonStrikerId: String(body.nonStrikerId ?? ""), bowlerId: String(body.bowlerId ?? ""), followOn: body.followOn === true });
       } else if (body.action === "delivery") {

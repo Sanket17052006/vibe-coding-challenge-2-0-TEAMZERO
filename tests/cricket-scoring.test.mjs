@@ -2,6 +2,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createCricketRules } from "../lib/domain/cricket/rules.ts";
 import { appendCricketDelivery, createCricketMatchState, deriveInningsScorecard, followOnVictory, replayCricketInnings, startCricketInnings } from "../lib/domain/cricket/scoring.ts";
+import { cricketMatchScore } from "../lib/domain/cricket/match-score.ts";
+import { runStatQuery } from "../lib/domain/scouting/stat-query.ts";
+import { trialPool } from "../lib/domain/scouting/trial-squad.ts";
 import { cricketPlayerMetrics } from "../lib/domain/cricket/metrics.ts";
 
 function fixture(format = "custom", maxOvers = 2) {
@@ -144,4 +147,28 @@ test("coach-entered Cricket score sheets stay visible without inventing ball-by-
   assert.equal(metrics.batting.strikeRate.value, null);
   assert.equal(cricketPlayerMetrics([legacyMatch], { playerId: "h1", format: "T20" }).legacy.length, 0, "unknown legacy formats are not falsely included in a selected format");
   assert.equal(cricketPlayerMetrics([legacyMatch], { playerId: "h1", seasonId: "season-1" }).legacy.length, 0, "unknown legacy seasons are not falsely included in a selected season");
+});
+
+test("mixed Cricket score rows, detail events and duplicate representations count each match once", () => {
+  const cricket = { ...ball(fixture(), "four", { batRuns: 4 }), phase: "completed" };
+  const common = { academyId: "academy", sport: "Cricket", status: "played", opponent: "Away" };
+  const detailed = { ...common, id: "combined", date: "2025-01-02", cricket, scores: [{ playerId: "h1", value: 99 }] };
+  const summary = { ...common, id: "combined", date: "2025-01-02", scores: [{ playerId: "h1", value: 88 }, { playerId: "h3", value: 7 }] };
+  const legacy = { ...common, id: "legacy", date: "2025-01-01", scores: [{ playerId: "h1", value: 10 }, { playerId: "h3", value: 0 }] };
+  const data = [detailed, summary, legacy, legacy];
+  assert.equal(cricketMatchScore(detailed, "h2"), 0);
+  assert.equal(cricketMatchScore(detailed, "h3"), null);
+  const career = cricketPlayerMetrics(data, { playerId: "h1" });
+  assert.equal(career.matchScore.average, 7);
+  assert.equal(career.matchScore.scoredMatches, 2);
+  assert.equal(career.batting.runs.value, 4);
+  assert.equal(career.batting.average.value, null);
+  assert.equal(cricketPlayerMetrics(data, { playerId: "h3" }).matchScore.average, 3.5);
+  const players = ["h1", "h3"].map(id => ({ id, name: id, active: true, sport: "Cricket", academyId: "academy" }));
+  const sessions = [{ academyId: "academy", sport: "Cricket", status: "closed", playerIds: ["h1","h3"], attendance: players.map(player => ({ playerId: player.id, status: "Present" })) }];
+  const ranked = trialPool({ players, sessions, matches: data }, { sport: "Cricket", academyId: "academy" });
+  assert.deepEqual(ranked.map(row => [row.player.id,row.score.average,row.score.scoredMatches,row.ready]), [["h1",7,2,true],["h3",3.5,2,true]]);
+  const query = runStatQuery({ query: "Ready Cricket players ranked by average match score", players, sessions, matches: data, sports: ["Cricket"] });
+  assert.deepEqual(query.rows.map(row => row.value), [7, 3.5]);
+  assert.equal(detailed.scores[0].value, 99);
 });

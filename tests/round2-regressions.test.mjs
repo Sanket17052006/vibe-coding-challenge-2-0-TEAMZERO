@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { isScoutEligibleForSport } from "../lib/domain/scouting/eligibility.ts";
 import { canScoutSport } from "../lib/privacy.ts";
 import { requireMatchAttendance } from "../lib/domain/match-attendance.ts";
 import { sportStatsForPlayer } from "../lib/readiness.ts";
@@ -48,4 +49,8 @@ test("Mongo domain encoding preserves empty arrays and separates match event doc
   assert.equal(encoded.get("footballEvents").size,1);
   assert.equal(encoded.get("matches").get("m").value.cricket.innings,undefined);
   assert.deepEqual(decodeDomainStore(encoded),state);
+});
+
+test("Scout readiness requires registration in the requested sport",()=>{
+  assert.equal(isScoutEligibleForSport({...player,sports:["Football"]},"Cricket",sessions,matches),false);
 });

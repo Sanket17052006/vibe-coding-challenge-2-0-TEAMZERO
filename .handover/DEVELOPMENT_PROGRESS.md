@@ -1,5 +1,8 @@
 # KhelGrid Development Progress
 
+## Post-judgement checkpoint (2026-12-05)
+
+Competition development merged the fetched main history through 190ea24 with case-by-case conflict resolution. Reconciled Cricket averages and retained India-local dates, compatible roster restoration, demo shortcuts and the isolated hosted-login route. Trial cards now expose role-appropriate metrics. 86 tests, final build, TypeScript, demo integrity, isolated A–E API smoke and three-viewport Chrome trial checks passed. See FINAL_JUDGE_EVALUATION.md. Hosted and live MongoDB verification remain unverified.
 ## Competition acceptance checkpoint (2026-12-05)
 
 Work only in the TEAMZERO competition checkout on `development`, baseline `8e8e866`. Added role-scoped Trial Squad history, player cards, comparison, replacement and permanent lock confirmation. Hosted quick login is available on an explicitly opted-in isolated demo using existing accounts. Isolated API cases A–E passed. See COMPETITION_ACCEPTANCE.md for evidence and the remaining browser, live deployment and MongoDB gates. MongoDB configuration and architecture were not changed.

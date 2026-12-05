@@ -1,5 +1,6 @@
 import type { Match, Player, Session } from "../../types.ts";
 import { trialPool } from "./trial-squad.ts";
+import { distinctCricketMatches } from "../cricket/match-score.ts";
 import { isReadyForSport } from "../../readiness.ts";
 import { cricketPlayerMetrics } from "../cricket/metrics.ts";
 import { footballPlayerMetrics } from "../football/metrics.ts";
@@ -57,7 +58,8 @@ export function runStatQuery(input:{query:string;players:Player[];matches:Match[
   const sport=parsed.sport ?? (parsed.metric==="coachScore"?null:cricketMetrics.has(parsed.metric)?"Cricket":footballMetrics.has(parsed.metric)?"Football":null);
   if (conditionSports.size > 1 || (sport && conditionSports.size && !conditionSports.has(sport))) throw new StatQueryError("Use conditions from one sport per query.");
   const inRange=(date:string)=>(!parsed.season||date.startsWith(parsed.season))&&(!parsed.from||date>=parsed.from)&&(!parsed.to||date<=parsed.to);
-  const matchingMatches=[...new Map(input.matches.filter(match=>match.status==="played"&&inRange(match.date)).map(match=>[match.id,match])).values()];
+  const played = input.matches.filter(match => match.status === "played" && inRange(match.date));
+  const matchingMatches = [...distinctCricketMatches(played.filter(match => match.sport === "Cricket")), ...new Map(played.filter(match => match.sport === "Football").map(match => [match.id, match])).values()];
   const matchesPosition=(position:string|null)=>!parsed.position?true:parsed.position==="MID"?/CM|CAM|CDM|midfield/i.test(position??""):new RegExp(`\\b${parsed.position}\\b`,"i").test(position??"");
   const comparison = parsed.query.match(/^compare\s+(.+?)\s+(?:and|with|vs\.?)\s+(.+)$/i);
   const compared = comparison?.slice(1).map(name => {
@@ -74,7 +76,7 @@ export function runStatQuery(input:{query:string;players:Player[];matches:Match[
       const f=s==="Football"?footballPlayerMetrics(matchingMatches,filter):null;
       const attendanceRows=input.sessions.filter(x=>x.sport===s&&x.status==="closed"&&inRange(x.date)&&x.playerIds.includes(player.id));
       const attendance=attendanceRows.length?attendanceRows.filter(x=>x.attendance.some(a=>a.playerId===player.id&&a.status==="Present")).length/attendanceRows.length*100:null;
-      const appearances=s==="Cricket"?matchingMatches.filter(m=>m.sport===s&&(!filter.format||m.cricket?.rules.format===filter.format)&&(m.cricket?.homeXI.some(p=>p.id===player.id)||m.scores.some(score=>score.playerId===player.id))).length:f?.appearances??0;
+      const appearances=s==="Cricket"?matchingMatches.filter(m=>m.sport===s&&(!filter.format||(m.cricket?.rules.format ?? m.format)===filter.format)&&(m.cricket?.homeXI.some(p=>p.id===player.id)||m.scores.some(score=>score.playerId===player.id))).length:f?.appearances??0;
       const eventFootball = Boolean(f?.provenance.eventMatchIds.length);
       const scoreMatches = matchingMatches.filter(match => !filter.format || (match.cricket?.rules.format ?? match.football?.rules.format ?? match.format) === filter.format);
       const averageMatchScore = (parsed.metric === "averageMatchScore" || parsed.conditions.some(condition => condition.metric === "averageMatchScore"))

@@ -2,6 +2,11 @@
 
 Authoritative checkout: `C:\Users\kaifn.KAIF\khelgrid\khelgrid-phase2`, branch `development`, TEAMZERO origin. Review baseline: `8e8e866`. The previous evaluation was for `349a8b2` and is historical.
 
+## Post-correction evidence
+
+The merged development candidate passed 86 automated tests, TypeScript, the final production build, demo integrity and the dependency audit with zero known vulnerabilities. All five Phase 2 API scenarios passed. Local credential login/logout, role enforcement and Cricket/Football/dual-sport creation passed. Chrome rendered the Coach, Scout and Player Trial Squad views at 1440, 768 and 390 px using all three existing demo buttons. Both sports passed compatible roster history, setup and start through direct API tests. See FINAL_JUDGE_EVALUATION.md for the revised verdicts and exact deductions.
+
+The old evidence below is historical. The live submission URL and full browser roster/scoring walkthroughs remain unverified. Live MongoDB checks are accepted evidence limitations and outside the correction scope. No MongoDB implementation, configuration, dependencies, runtime records or migration tooling changed.
 ## Phase 1
 
 | Criterion | Requirement | Verdict | Evidence and limitation |
