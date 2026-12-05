@@ -746,3 +746,65 @@ html,body{font-size:17px}
 .squad-performance summary {font-size:.85rem;font-weight:650;cursor:pointer}
 .squad-performance dl {margin:.55rem 0}
 .squad-performance li {justify-content:space-between;font-size:.8rem}
+
+/* Shared workspace disclosures and result surfaces */
+:where(.overview-analysis,.squad-generate,.squad-performance,.cricket-advanced-rules,.cricket-delivery-log,.football-advanced-rules)>summary {
+  display:flex;align-items:center;justify-content:space-between;gap:.75rem;padding:.7rem .85rem;cursor:pointer;
+  list-style:none;border-radius:8px;font-weight:700;line-height:1.35;
+}
+:where(.overview-analysis,.squad-generate,.squad-performance,.cricket-advanced-rules,.cricket-delivery-log,.football-advanced-rules)>summary::-webkit-details-marker{display:none}
+:where(.overview-analysis,.squad-generate,.squad-performance,.cricket-advanced-rules,.cricket-delivery-log,.football-advanced-rules)>summary::after {
+  content:"";width:.48rem;height:.48rem;flex:none;border-right:2px solid currentColor;border-bottom:2px solid currentColor;
+  transform:rotate(45deg);margin:0 .2rem .25rem;color:#536838;
+}
+:where(.overview-analysis,.squad-generate,.squad-performance,.cricket-advanced-rules,.cricket-delivery-log,.football-advanced-rules)[open]>summary::after{transform:rotate(225deg);margin:.25rem .2rem 0}
+:where(.overview-analysis,.squad-generate,.squad-performance,.cricket-advanced-rules,.cricket-delivery-log,.football-advanced-rules)>summary:hover{background:#edf3df}
+:where(.overview-analysis,.squad-generate,.squad-performance,.cricket-advanced-rules,.cricket-delivery-log,.football-advanced-rules)>summary:focus-visible{outline:2px solid #60781d;outline-offset:2px}
+.overview-analysis summary{padding:.55rem}
+:is(.overview-fixtures,.overview-analysis,.report-summary,.attendance-register,.trial-squads){border:1px solid var(--line);border-radius:12px;min-width:0}
+.report-summary .panel-heading{flex-wrap:wrap;gap:.9rem;padding:1rem 1.25rem}
+.report-summary .panel-heading h3{margin-bottom:0}
+.report-summary .panel-heading .button{max-width:100%;flex:none}
+.overview-fixture-grid>div{min-width:0}
+.overview-fixture-grid h3{margin:.35rem 0 .6rem}
+.overview-fixture-grid .fixture-open{grid-template-columns:minmax(0,1fr) minmax(0,auto);min-height:66px}
+.overview-fixture-grid .fixture-open>span:first-child{min-width:0;overflow-wrap:anywhere}
+.overview-fixture-grid .fixture-result{display:grid;justify-items:end;gap:.3rem;min-width:0;text-align:right}
+.overview-fixture-grid .fixture-status{margin:0;padding:.16rem .45rem;border-radius:999px;background:#edf1e2;color:#46562d;font-size:.67rem;font-weight:700;line-height:1.3}
+.overview-fixture-grid .fixture-status.scheduled{background:#eef0f3;color:#454d59}
+.fixture-score{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.attendance-register .attendance-export-row{margin-inline:var(--register-gutter);background:#f6f8ee;border-radius:9px}
+.attendance-register{--register-gutter:clamp(12px,2vw,22px)}
+.attendance-register-tools{display:flex;align-items:end;flex-wrap:wrap;gap:.65rem;margin:0 var(--register-gutter) .85rem}
+.main-area .attendance-register-tools .session-picker{padding:0;overflow:visible;max-width:32rem;flex:1 1 16rem;min-width:0}
+.attendance-register-tools select{min-width:0;width:100%}
+.attendance-register-tools .attendance-bulk{margin:0;white-space:normal;height:auto;min-height:44px;max-width:100%}
+.attendance-register .session-headline{margin-inline:var(--register-gutter);border:1px solid var(--line);border-radius:9px;gap:.65rem;flex-wrap:wrap}
+.attendance-register .attendance-list{margin-inline:var(--register-gutter)}
+.attendance-register .attendance-row{gap:.7rem;min-width:0;flex-wrap:wrap}
+.attendance-register .player-cell{min-width:0;overflow-wrap:anywhere}
+.attendance-register .player-initial{width:36px;height:36px;border-radius:50%;object-fit:cover;flex:none}
+.attendance-register .attendance-toggle{max-width:100%;flex-wrap:wrap}
+.trial-squads{padding:clamp(.9rem,2.1vw,1.45rem)}
+.trial-squads>.squad-header h2{font:800 1.9rem/1.15 var(--display)}
+.squad-generate,.squad-filters,.squad-replacement,.squad-comparison{margin-block:.75rem;background:#f8f9f3}
+.squad-generate{padding:.28rem}
+.squad-generate>form,.squad-generate>.form-hint{margin-inline:.82rem}
+.squad-filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,10.5rem),1fr));align-items:end}
+.squad-filters input,.squad-filters select{width:100%;min-width:0}
+.squad-player-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,225px),1fr));justify-content:start}
+.squad-player:only-child{width:min(100%,31rem)}
+.squad-player{background:var(--white)}
+.squad-player header img,.squad-avatar{border-radius:10px}
+.squad-badges strong[data-status="locked"]{background:#333e26;color:#fff}
+.squad-badges span[data-capacity="short"]{background:#f7edce;color:#5d491c}
+.squad-performance{background:#f4f6ec;border-top:0;border-radius:8px;padding:.2rem}
+.squad-performance dl,.squad-performance ul,.squad-performance p{margin:.35rem .65rem}
+.squad-card-actions .button{max-width:100%;white-space:normal}
+@media(max-width:560px){
+  .overview-fixture-grid{grid-template-columns:minmax(0,1fr);gap:.8rem}
+  .attendance-register-tools .attendance-bulk,.report-summary .panel-heading .button{width:100%}
+  .squad-filters{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .squad-filters label:last-child:has(select){grid-column:1/-1}
+  .squad-comparison li{grid-template-columns:minmax(4rem,1fr) minmax(0,1fr) auto;gap:.35rem}
+}

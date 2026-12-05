@@ -136,7 +136,7 @@ export function TrialSquads({ role, sport, onProfile }: { role: "coach" | "scout
     {role !== "player" && squad && <article className="trial-squad-card">
       <div className="squad-header">
         <div><h3>{squad.sport} squad</h3><p><time dateTime={squad.date}>{squad.date}</time>{coach && squad.lockedAt && <> · Locked <time dateTime={squad.lockedAt}>{new Date(squad.lockedAt).toLocaleString("en-IN", {timeZone: "Asia/Kolkata"})}</time></>}</p></div>
-        <div className="squad-badges"><strong>{squad.status === "locked" ? "Locked" : "Draft"}</strong><span>{coach ? `${full ? "Full squad" : "Short squad"} · ${members.length}/5` : `${members.length} visible of 5 slots`}</span></div>
+        <div className="squad-badges"><strong data-status={squad.status}>{squad.status === "locked" ? "Locked" : "Draft"}</strong><span data-capacity={coach && !full ? "short" : undefined}>{coach ? `${full ? "Full squad" : "Short squad"} · ${members.length}/5` : `${members.length} visible of 5 slots`}</span></div>
       </div>
       {coach && <p className="form-hint">{squad.manuallyAdjusted ? "Manually adjusted" : "Automatically selected"}{editable ? ` · ${available.length} available replacement candidates` : " · Selection averages are frozen"}.</p>}
       <div className="squad-player-grid">{members.map((player, index) => <article className="squad-player" key={player.playerId}>
