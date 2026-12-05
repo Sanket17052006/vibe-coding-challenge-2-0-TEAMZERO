@@ -3,6 +3,7 @@ import { canManageSport, requireRole } from "../../../../lib/auth";
 import { errorResponse, readJsonBody } from "../../../../lib/http";
 import { footballPlayerMetrics } from "../../../../lib/domain/football/metrics";
 import { rankFootballScoutCandidates, type FootballScoutCandidate } from "../../../../lib/domain/scouting/football-assistant";
+
 import { getStore } from "../../../../lib/store";
 import { rateLimit } from "../../../../lib/rate-limit";
 import { isScoutEligibleForSport } from "../../../../lib/domain/scouting/eligibility";

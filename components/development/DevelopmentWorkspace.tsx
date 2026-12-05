@@ -2,7 +2,6 @@
 import { ASSESSMENT_DICTIONARY, assessmentTemplate } from "../../lib/domain/assessment-rules";
 import { AssessmentProgress } from "./AssessmentProgress";
 import { useEffect, useState } from "react";
-import { getPlayerSports } from "../../lib/player-display";
 
 type Sport = "Cricket" | "Football";
 type Player = { id: string; name: string; sport: Sport; sports?: Sport[]; age?: number };
@@ -14,7 +13,7 @@ export function DevelopmentWorkspace({ players, role, selfPlayerId }: { players:
   const [playerId, setPlayerId] = useState(selfPlayerId ?? ""); const [sport, setSport] = useState<Sport>("Football"); const [records, setRecords] = useState<Records>({ assessments: [], goals: [] });
   const [observedAt, setObservedAt] = useState(new Date().toISOString().slice(0,10)); const [sampleSize, setSampleSize] = useState("1"); const [unit, setUnit] = useState("");
   const [metric, setMetric] = useState(""); const [value, setValue] = useState(""); const [category, setCategory] = useState("technical"); const [assessmentRole, setAssessmentRole] = useState("general"); const [notes, setNotes] = useState(""); const [visibility, setVisibility] = useState("coach_only"); const [title, setTitle] = useState(""); const [dueDate, setDueDate] = useState(""); const [message, setMessage] = useState(""); const [busy, setBusy] = useState(false);
-  const visiblePlayers = players.filter((player) => getPlayerSports(player).includes(sport));
+  const visiblePlayers = players.filter((player) => (player.sports ?? [player.sport]).includes(sport));
   async function load() { if (!playerId) { setRecords({ assessments: [], goals: [] }); return; } const response = await fetch(`/api/development?playerId=${encodeURIComponent(playerId)}`, { cache: "no-store" }); const data = await response.json(); if (!response.ok) throw new Error(data.error || "Could not load development records."); setRecords(data); }
   useEffect(() => { let current = true; if (playerId) fetch(`/api/development?playerId=${encodeURIComponent(playerId)}`, { cache: "no-store" }).then(async (response) => { const data = await response.json(); if (!response.ok) throw new Error(data.error); if (current) setRecords(data); }).catch((error) => { if (current) setMessage(error.message); }); return () => { current = false; }; }, [playerId]);
   async function save(action: string, values: Record<string, unknown>) { setBusy(true); setMessage(""); try { const response = await fetch("/api/development", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action, playerId, sport, ...values }) }); const data = await response.json(); if (!response.ok) throw new Error(data.error || "Could not save this record."); setMetric(""); setValue(""); setNotes(""); setTitle(""); setDueDate(""); await load(); setMessage("Saved."); } catch (error) { setMessage(error instanceof Error ? error.message : "Could not save."); } finally { setBusy(false); } }

@@ -1,5 +1,8 @@
 # Session Handover ? KhelGrid
 
+The sole authoritative workspace is `C:\Users\kaifn.KAIF\khelgrid\khelgrid-phase2` on `development`. Its origin is `https://github.com/Sanket17052006/vibe-coding-challenge-2-0-TEAMZERO`. Phase 2 was transferred from source checkpoint `87b0b4a` while retaining the competition history and dependency security checkpoint `92c8461`. Historical workspace and branch references below describe earlier sessions. No remote was updated.
+
+Destination verification passed: 83 tests, TypeScript, production build, Git whitespace check, and demo integrity (60 players, 393 fixtures, 321 sessions). npm audit reported zero known vulnerabilities. Isolated MongoDB and browser acceptance remain pending.
 Start with AGENTS.md. Read the latest section of DEVELOPMENT_PROGRESS.md and USER_REQUIREMENTS_2026-12-04.md before older handover assumptions. LOCAL_SETUP_AND_SECURITY.md contains operational commands and explicit limitations.
 
 - Work only in this outer worktree on `development`, HEAD `c610cf4`. Preserve all unstaged/uncommitted work. Do not inspect the nested duplicate. No commits, pushes, merges, deployment, production access or destructive reset were performed.

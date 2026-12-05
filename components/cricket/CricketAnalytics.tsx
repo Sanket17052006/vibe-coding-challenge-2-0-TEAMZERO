@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { getPlayerSports } from "../../lib/player-display";
 
 type Metric = { value: number | null; unit: string; availability: string };
 type RecentInnings = {
@@ -28,7 +27,7 @@ type Result = {
 };
 
 export function CricketAnalytics({ players, selfOnly = false }: { players: { id: string; name: string; sport: string; sports?: string[] }[]; selfOnly?: boolean }) {
-  const eligible = players.filter((player) => getPlayerSports(player).includes("Cricket"));
+  const eligible = players.filter((player) => (player.sports ?? [player.sport]).includes("Cricket"));
   const [playerId, setPlayerId] = useState(eligible[0]?.id ?? "");
   const [format, setFormat] = useState("");
   const [seasonId, setSeasonId] = useState("");

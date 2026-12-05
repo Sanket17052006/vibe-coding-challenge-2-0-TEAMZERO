@@ -675,6 +675,17 @@ html,body{font-size:17px}
 .overview-fixture-grid h3{font-size:14px}
 .overview-fixture-grid .fixture-open{grid-template-columns:minmax(0,1fr) auto}
 @media(max-width:640px){.topbar .breadcrumb{display:none}.heading-actions:has(>button:only-child){display:flex}.heading-actions:has(>button:only-child) .button{min-width:145px}.fixture-open .fixture-result{min-width:42px}}
+.scouting-workspace{padding:clamp(16px,2vw,24px);border-radius:10px;min-width:0}
+.scout-tools{display:grid;gap:16px;margin-block:14px}
+.scout-tools form{display:grid;grid-template-columns:minmax(140px,1fr) minmax(200px,2fr);gap:14px;align-items:end;padding:16px;border:1px solid var(--line);border-radius:8px;background:#fafbf5}
+.scout-tools form h4{grid-column:1/-1;margin:0}.scout-tools label{display:grid;gap:6px;font-size:12px;font-weight:700}.scout-tools textarea{min-height:90px;resize:vertical}.scout-tools .button{justify-self:start}
+.football-scoreboard{display:grid;gap:10px;padding:18px;background:#273022;color:#f8f7ef;border-radius:8px}.football-scoreboard>strong{font:800 40px var(--display);color:var(--green)}.football-scoreboard>span{font-size:13px}.football-scoreboard p{margin:0}
+.football-comparison{display:grid;gap:10px;padding:14px;border:1px solid var(--line);border-radius:8px;margin-block:14px}.football-comparison label{display:grid;gap:6px;max-width:400px}.football-comparison p{margin:0;line-height:1.6}
+.cricket-scorecard-grid .sport-stat-chip{display:block;padding:5px 0;line-height:1.5;border-bottom:1px solid var(--line)}
+.sample-data-banner{flex-wrap:wrap;white-space:normal;overflow-wrap:anywhere;line-height:1.5}
+.innings-cards{padding:12px;min-width:0}.innings-cards .table-wrap{overflow-x:auto}.innings-cards table{min-width:440px}.innings-cards .cricket-scorecard-grid section{overflow:visible}
+@media(max-width:600px){.scout-tools form{grid-template-columns:1fr}.scout-tools form h4{grid-column:auto}}
+.roster-picker,.opposition-slots{grid-column:1/-1;min-width:0;border:1px solid var(--line);padding:12px;border-radius:8px}.roster-picker>div,.opposition-slots{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px}.roster-picker label{display:flex!important;align-items:center;gap:8px;padding:8px;border:1px solid var(--line);border-radius:5px}.roster-picker input{width:18px!important;min-height:18px!important}.roster-picker small{display:block;color:var(--muted);margin-top:4px}.roster-picker p{font-size:12px;color:var(--muted)}
 
 .stat-row-source{display:block;margin-top:3px;color:var(--muted);font-size:10px;line-height:1.3}
 .match-detail-card{margin-bottom:16px;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center}
@@ -689,3 +700,17 @@ html,body{font-size:17px}
 .match-result-form .button{justify-self:start;min-height:44px}
 @media(max-width:800px){.match-detail-card{grid-template-columns:auto minmax(0,1fr) auto}.match-detail-card>.button-delete{grid-column:2/-1;justify-self:start}.match-result-form .score-entry{grid-template-columns:repeat(2,minmax(0,1fr))}.match-result-form .score-entry>span{grid-column:1/-1}}
 @media(max-width:520px){.match-result-form .result-entry{grid-template-columns:1fr}.match-detail-card{grid-template-columns:auto minmax(0,1fr)}.match-detail-card>.status{grid-column:2;grid-row:auto;justify-self:start}.match-detail-card>.button-delete{grid-column:1/-1}.match-result-form .score-entry{grid-template-columns:1fr 1fr}}
+
+.trial-squads { padding: clamp(1rem, 3vw, 2rem); }
+.trial-squad-card { border-top: 1px solid #d9ddcc; margin-top: 1rem; padding-top: 1rem; }
+.trial-squad-card ul { list-style: none; padding: 0; }
+.trial-squad-card li { display: flex; align-items: center; gap: .6rem; margin: .4rem 0; }
+.trial-squad-card img { object-fit: cover; border-radius: .35rem; flex: none; }
+.trial-squad-actions { display: flex; align-items: flex-end; flex-wrap: wrap; gap: .75rem; }
+.trial-squad-actions label { display: grid; gap: .35rem; min-width: 0; max-width: 100%; }
+.trial-squad-actions select { max-width: 100%; }
+
+.roster-actions { display: flex; flex-wrap: wrap; gap: .75rem; }
+.football-player-picker, .football-lineup-grid > * { min-width: 0; }
+.football-player-picker input, .football-player-picker select { width: 100%; }
+.football-setup .button, .cricket-setup .button, .trial-squad-actions .button { max-width: 100%; white-space: normal; }

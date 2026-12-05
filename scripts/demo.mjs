@@ -17,6 +17,8 @@ try { previous = JSON.parse(await readFile(file, "utf8")); } catch (e) { if (e.c
 if (previous && (previous.academies?.length !== 1 || previous.academies[0].id !== "academy-demo")) throw new Error("Refusing to modify a file containing non-demo academy records.");
 function check(state) {
   assertSingleAcademyState(state);
+  const today=new Date().toISOString().slice(0,10);
+  for(const row of [...state.matches.filter(row=>row.status==="played"),...state.sessions.filter(row=>row.status==="closed")]) if(row.date>today) throw Error("Future completed record: "+row.id);
   for (const m of state.matches) {
     if (m.cricket) for (const i of m.cricket.innings) {
       const s = deriveInningsScorecard(m.cricket, i);

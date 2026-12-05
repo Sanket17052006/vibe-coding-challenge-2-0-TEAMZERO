@@ -26,6 +26,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
         return { session };
       }
       if (body.action === "close") {
+        if(session.date>new Date().toISOString().slice(0,10)) return {error:"A future training session cannot be closed.",status:409};
         const missing = roster.filter((p) => !session.attendance.some((a) => a.playerId === p.id));
         if (missing.length) return { error: `Mark all players before closing. ${missing.length} remain.`, status: 400 };
         session.status = "closed"; session.closedAt = new Date().toISOString(); recordAudit(state, actor.id, "session.closed", session.id, { date: session.date, sport: session.sport }); return { session };

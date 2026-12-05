@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { getEligibleMatchPlayers, validateMatchLineup } from "../lib/domain/match-eligibility.ts";
+import { getEligibleMatchPlayers } from "../lib/domain/match-eligibility.ts";
 
 const match = { id: "m1", academyId: "a1", date: "2026-11-01", sport: "Cricket", opponent: "Godda United", status: "scheduled", scores: [], createdAt: "2026-01-01" };
 const session = { id: "s1", academyId: "a1", date: match.date, sport: "Cricket", playerIds: ["cricket-present", "cricket-absent", "football-present", "archived"], status: "closed", attendance: [
@@ -33,12 +33,4 @@ test("legacy player records without a sports array fall back to their primary sp
   const legacyPlayer = { ...players[0], id: "legacy-cricket", sports: undefined };
   const legacySession = { ...session, playerIds: [...session.playerIds, legacyPlayer.id], attendance: [...session.attendance, { playerId: legacyPlayer.id, status: "Present" }] };
   assert.deepEqual(getEligibleMatchPlayers(match, legacySession, [...players, legacyPlayer]).map((player) => player.id), ["cricket-present", "legacy-cricket"]);
-});
-
-test("lineups validate against the fixture sport and academy", () => {
-  const cricketFixture = { ...match };
-  assert.equal(validateMatchLineup(["cricket-present"], cricketFixture, "a1", players), null);
-  assert.match(validateMatchLineup(["football-present"], cricketFixture, "a1", players), /active Cricket players/);
-  assert.match(validateMatchLineup(["other-academy"], cricketFixture, "a1", players), /this academy only/);
-  assert.match(validateMatchLineup(Array.from({ length: 12 }, (_, index) => `player-${index}`), cricketFixture, "a1", players), /up to eleven Cricket players/);
 });

@@ -3,7 +3,7 @@ import { canManageSport, requireRole } from "../../../../lib/auth";
 import { badRequest, errorResponse, readJsonBody } from "../../../../lib/http";
 import { mutateStore, recordAudit } from "../../../../lib/store";
 import { MATCH_SUMMARY_STAT_FIELDS } from "../../../../lib/sports";
-import { getEligibleMatchPlayers, validateMatchLineup } from "../../../../lib/domain/match-eligibility";
+import { getEligibleMatchPlayers } from "../../../../lib/domain/match-eligibility";
 
 function finiteNumber(value: unknown): number | null {
   return typeof value === "number" && Number.isFinite(value) ? value : null;
@@ -38,8 +38,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
       if (match.status === "played") return { error: "Scores for this match are already recorded.", status: 409 };
       if (body.action === "lineup") {
         const lineup = Array.isArray(body.playerIds) ? body.playerIds.map(String) : [];
-        const lineupError = validateMatchLineup(lineup, match, actor.academyId, state.players);
-        if (lineupError) return { error: lineupError, status: 400 };
+        if (lineup.length > 11 || new Set(lineup).size !== lineup.length || lineup.some((playerId: string) => !state.players.some((p) => p.academyId === actor.academyId && p.id === playerId && p.active && (p.sports ?? [p.sport]).includes("Football")))) return { error: "Choose up to eleven different active Football players.", status: 400 };
         match.lineup = lineup; recordAudit(state, actor.id, "match.lineup.updated", match.id, { playerCount: lineup.length }); return { match };
       }
       const session = state.sessions.find((entry) => entry.academyId === actor.academyId && entry.date === match.date && entry.sport === match.sport && entry.status === "closed");

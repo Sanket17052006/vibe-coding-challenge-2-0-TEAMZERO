@@ -203,6 +203,7 @@ export function cricketMatchResult(state: CricketMatchState): NonNullable<Cricke
 export function replayCricketInnings(state: CricketMatchState, inningsId: string, replacementEvents: CricketDelivery[]): CricketMatchState {
   const index = state.innings.findIndex((innings) => innings.id === inningsId);
   if (index < 0) throw new Error("Innings not found.");
+  if (index < state.innings.length - 1) throw new Error("A later innings depends on this score. Corrections must be made before starting the next innings.");
   const now = new Date().toISOString(); const retired = new Set<string>(); const dismissals: CricketInnings["dismissals"] = [];
   let legalBalls = 0;
   for (const delivery of replacementEvents) {

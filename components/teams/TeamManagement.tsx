@@ -1,7 +1,6 @@
 "use client";
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { isEligibleForTeam } from "../../lib/domain/shared/team-rules";
-import { getPlayerSports } from "../../lib/player-display";
 
 type Sport = "Cricket" | "Football";
 type Team = { id: string; academyId: string; sport: Sport; name: string; ageCategory: string; seasonId?: string; coachIds: string[]; captainId?: string; viceCaptainId?: string; active: boolean };
@@ -13,7 +12,7 @@ async function api<T>(url: string, method = "GET", body?: unknown): Promise<T> {
 
 export function TeamManagement({ academySports, players, coaches }: { academySports: Sport[]; players: Player[]; coaches: Coach[] }) {
   const [teams,setTeams]=useState<Team[]>([]); const [seasons,setSeasons]=useState<Season[]>([]); const [members,setMembers]=useState<Member[]>([]); const [selected,setSelected]=useState(""); const [sport,setSport]=useState<Sport>(academySports[0]??"Cricket"); const [seasonName,setSeasonName]=useState(""); const [teamSeasonId,setTeamSeasonId]=useState(""); const [teamName,setTeamName]=useState(""); const [ageCategory,setAgeCategory]=useState(""); const [message,setMessage]=useState(""); const [busy,setBusy]=useState(false);
-  const current=teams.find((team)=>team.id===selected); const activeMembers=members.filter((member)=>!member.leftAt); const eligible=useMemo(()=>players.filter((player)=>current?isEligibleForTeam(player,current,current.academyId):player.active&&getPlayerSports(player).includes(sport)).filter((player)=>!activeMembers.some((member)=>member.playerId===player.id)),[players,current,sport,activeMembers]);
+  const current=teams.find((team)=>team.id===selected); const activeMembers=members.filter((member)=>!member.leftAt); const eligible=useMemo(()=>players.filter((player)=>current?isEligibleForTeam(player,current,current.academyId):player.active&&(player.sports??[player.sport]).includes(sport)).filter((player)=>!activeMembers.some((member)=>member.playerId===player.id)),[players,current,sport,activeMembers]);
   async function load() { const data=await api<{teams:Team[];seasons:Season[]}>('/api/teams'); setTeams(data.teams); setSeasons(data.seasons); if(!selected||!data.teams.some((team)=>team.id===selected)) setSelected(data.teams.find((team)=>team.active)?.id??""); }
   async function loadMembers(id:string) { if(!id){setMembers([]);return;} const data=await api<{members:Member[]}>(`/api/teams/${id}/members`);setMembers(data.members); }
   useEffect(()=>{void load().catch((error)=>setMessage(error.message));},[]);

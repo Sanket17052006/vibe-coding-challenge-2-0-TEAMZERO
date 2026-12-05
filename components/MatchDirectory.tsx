@@ -1,7 +1,7 @@
 "use client";
+import { todayInIndia } from "../lib/date-utils";
 
 import { useState } from "react";
-import { todayInIndia } from "../lib/date-utils";
 
 type Fixture = {
   id: string; date: string; sport: string; opponent: string; venue?: string;

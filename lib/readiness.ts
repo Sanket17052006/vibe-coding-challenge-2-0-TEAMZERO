@@ -1,7 +1,6 @@
 import type { Match, Player, Session } from "./types.ts";
 import type { Sport } from "./sports.ts";
 import { deriveInningsScorecard } from "./domain/cricket/scoring.ts";
-import { getPlayerSports } from "./player-display.ts";
 
 export type SportStat = {
   sport: Sport;
@@ -23,8 +22,8 @@ export function playerParticipatedInPlayedMatch(playerId: string, sport: Sport, 
     return Boolean(isInCricketXI || hasSavedScore);
   }
   const hasFootballParticipation = match.football?.phase === "completed" &&
-    match.football.participation.some((entry) => entry.playerId === playerId);
-  return Boolean(hasFootballParticipation || hasSavedScore);
+    match.football.participation.some((entry) => entry.playerId === playerId && entry.intervals.length > 0);
+  return match.football?.phase === "completed" ? Boolean(hasFootballParticipation) : hasSavedScore;
 }
 
 export function closedSessionsForPlayer(player: Player, sport: Sport, sessions: Session[]): Session[] {
@@ -36,11 +35,11 @@ export function closedSessionsForPlayer(player: Player, sport: Sport, sessions: 
 }
 
 export function playedMatchesForPlayer(player: Player, sport: Sport, matches: Match[]): Match[] {
-  return matches.filter((match) => playerParticipatedInPlayedMatch(player.id, sport, match));
+  return [...new Map(matches.filter(match => match.academyId === player.academyId && playerParticipatedInPlayedMatch(player.id, sport, match)).map(match => [match.id, match])).values()];
 }
 
 export function sportStatsForPlayer(player: Player, sessions: Session[], matches: Match[]): SportStat[] {
-  const playerSports = getPlayerSports(player);
+  const playerSports = player.sports ?? [player.sport];
   return playerSports.map((sport) => {
     // A session is part of this player's attendance denominator only when
     // they were on its roster. Players added after a session opened must not
@@ -77,5 +76,5 @@ export function sportStatsForPlayer(player: Player, sessions: Session[], matches
 }
 
 export function isReadyForSport(player: Player, sport: string, sessions: Session[], matches: Match[]) {
-  return sportStatsForPlayer(player, sessions, matches).some((stat) => stat.sport === sport && stat.status === "Ready");
+  return player.active && sportStatsForPlayer(player, sessions, matches).some((stat) => stat.sport === sport && stat.status === "Ready");
 }

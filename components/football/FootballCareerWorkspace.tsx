@@ -1,7 +1,7 @@
 "use client";
+import { displayLabel } from "../../lib/display-labels";
 
 import { useEffect, useState } from "react";
-import { getPlayerSports } from "../../lib/player-display";
 
 type Player = { id: string; name: string; sport: "Cricket" | "Football"; sports?: ("Cricket" | "Football")[] };
 type Analytics = {
@@ -21,7 +21,7 @@ type Analytics = {
 };
 
 export function FootballCareerWorkspace({ players, role, selfPlayerId }: { players: Player[]; role: "coach" | "player" | "scout"; selfPlayerId?: string }) {
-  const [playerId, setPlayerId] = useState(selfPlayerId ?? players.find((player) => getPlayerSports(player).includes("Football"))?.id ?? "");
+  const [playerId, setPlayerId] = useState(selfPlayerId ?? players.find((player) => (player.sports ?? [player.sport]).includes("Football"))?.id ?? "");
   const [format, setFormat] = useState("");
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
@@ -29,7 +29,7 @@ export function FootballCareerWorkspace({ players, role, selfPlayerId }: { playe
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
 
-  useEffect(() => { const eligible = players.filter((player) => getPlayerSports(player).includes("Football")); if (playerId && !eligible.some((player) => player.id === playerId)) setPlayerId(selfPlayerId && eligible.some((player) => player.id === selfPlayerId) ? selfPlayerId : eligible[0]?.id ?? ""); }, [players, playerId, selfPlayerId]);
+  useEffect(() => { const eligible = players.filter((player) => (player.sports ?? [player.sport]).includes("Football")); if (playerId && !eligible.some((player) => player.id === playerId)) setPlayerId(selfPlayerId && eligible.some((player) => player.id === selfPlayerId) ? selfPlayerId : eligible[0]?.id ?? ""); }, [players, playerId, selfPlayerId]);
 
   useEffect(() => {
     let current = true;
@@ -53,13 +53,13 @@ export function FootballCareerWorkspace({ players, role, selfPlayerId }: { playe
 
   return <section className="panel football-career">
     <div className="panel-heading"><div><div className="eyebrow">FOOTBALL · EVENT-DERIVED HISTORY</div><h3>Career & recent form</h3></div></div>
-    {!selfPlayerId && (role === "coach" || role === "scout") && <label>{role === "scout" ? "ELIGIBLE PLAYER" : "PLAYER"}<select value={playerId} onChange={(event) => setPlayerId(event.target.value)}><option value="">Choose Football player</option>{players.filter((player) => getPlayerSports(player).includes("Football")).map((player) => <option key={player.id} value={player.id}>{player.name}</option>)}</select></label>}
+    {!selfPlayerId && (role === "coach" || role === "scout") && <label>{role === "scout" ? "ELIGIBLE PLAYER" : "PLAYER"}<select value={playerId} onChange={(event) => setPlayerId(event.target.value)}><option value="">Choose Football player</option>{players.filter((player) => (player.sports ?? [player.sport]).includes("Football")).map((player) => <option key={player.id} value={player.id}>{player.name}</option>)}</select></label>}
     <div className="development-filters"><label>FORMAT<select value={format} onChange={(event) => setFormat(event.target.value)}><option value="">All formats</option><option>11v11</option><option>9v9</option><option>7v7</option><option>5v5</option><option>custom</option></select></label><label>FROM<input type="date" value={from} onChange={(event) => setFrom(event.target.value)} /></label><label>TO<input type="date" value={to} onChange={(event) => setTo(event.target.value)} /></label></div>
     {metrics && <>
       {hasMatches ? <div className="football-career-stats">
         <div><span>Appearances</span><b>{metrics.appearances}</b></div>
         <div><span>Minutes</span><b>{metrics.minutes.value}</b></div>
-        <div><span>Recorded position</span><b>{data.position ?? "Unknown"}</b></div>
+        <div><span>Recorded position</span><b>{displayLabel(data.position)}</b></div>
         <div><span>Event-recorded goals</span><b>{metrics.attack.goals}</b></div>
         {metrics.legacyScore.appearances > 0 && <div><span>Coach-recorded score · {metrics.legacyScore.appearances} matches</span><b>{metrics.legacyScore.value}</b></div>}
         <div><span>Assists</span><b>{metrics.attack.assists}</b></div>

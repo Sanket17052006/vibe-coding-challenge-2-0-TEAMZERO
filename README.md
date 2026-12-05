@@ -16,12 +16,12 @@ The project focuses on:
 
 ## Features
 
-- Multi-academy accounts with academy codes and an academy owner.
+- One active academy with one authorised Coach managing Cricket and Football.
 - Coach-managed players, sports, attendance sessions, fixtures, results, and ratings.
 - Player views limited to their own records and trial calls.
 - Scout views limited to Ready players and trial shortlist actions.
-- Coach approval for pending Coach, Player, Scout, and sport requests.
-- Per-sport readiness: at least 75% attendance in closed sessions where the player was rostered, plus score rows in at least two played matches.
+- Coach approval for pending Player, Scout, and sport requests.
+- Per-sport readiness: at least 75% attendance in closed sessions where the player was rostered, plus genuine participation in at least two distinct played matches in the same sport.
 - Email verification for new accounts, with 24-hour single-use links.
 - Forgot-password and reset-password flows, with 30-minute single-use links.
 - Session invalidation after a password reset or account access change.
@@ -29,15 +29,21 @@ The project focuses on:
 
 A trial call is an in-app shortlist decision. It does not schedule an event or send an external notification. Attendance, results, and ratings are entered by a Coach; the app does not independently verify physical presence.
 
+## Trial Squads and match setup
+
+Open **Trials** as Coach and choose a sport and date. The app proposes up to five Ready players by average recorded match score. A draft reserves its selected players across both sports for that date. The Coach can update membership before locking. The Player view shows only the signed-in player's own provisional or final result. The Scout view shows eligible Ready selections.
+
+Football setup provides individual starting and substitute slots for each side. Use **Restore old roster** in either sport to reuse compatible selections. Academy selections are checked against current closed match-day attendance. Opposition suggestions require the same opponent.
+
 ## Roles and permissions
 
 | Role | Capabilities |
 | --- | --- |
-| Coach | Manage the academy and assigned sports, players, attendance, matches, access requests, and audit events. The academy owner can configure offered sports and transfer ownership. |
+| Coach | Manage the academy and assigned sports, players, attendance, matches, access requests, and audit events. Use the provisioning flow to create the initial Coach for an empty installation. |
 | Player | See their own player record, attendance, match history, ratings, and active or withdrawn trial calls. Request additional academy sports for Coach approval. |
 | Scout | See eligible Ready players and their aggregate sport statistics; create or withdraw trial calls. Scouts do not administer attendance or matches. |
 
-Coaches create player records from the Players page with the player's name, age, and sport. The Coach shares the generated Player ID and academy code; the player uses both to request an account linked to that existing record. Player signup cannot create or edit a player record. Coaches can add an optional “About the player” note; it stays hidden until written and is visible on the player profile to the player and eligible Scouts. The player can edit their personal details and photo, but not the Coach's note.
+Coaches create player records from the Players page with the player's name, age, and sport. The Coach issues a single-use invitation linked to the existing player record. Player signup cannot create or edit a player record. Coaches can add an optional “About the player” note; it stays hidden until written and is visible on the player profile to the player and eligible Scouts. The player can edit their personal details and photo, but not the Coach's note.
 
 New accounts must verify their email before signing in. Email verification does not approve a pending academy account. Coaches still review and approve access requests. Existing accounts without an email retain the username/password login flow.
 
@@ -51,7 +57,7 @@ The sign-in screen offers **Continue as Coach**, **Continue as Player**, and **C
 | `player.aarav` | Player | `DEMO-001` (Football) |
 | `scout.rohan` | Scout | — |
 
-When MongoDB is configured, add the demo academy with `npm run seed:demo` (idempotent and additive). When MongoDB is unset locally, the demo dataset is written to `data/excelrs.json` on first load. Demo data lives in `lib/demo-data.ts`, which is bundled so it also works on serverless deployments.
+For local demonstration use `npm run dev` and `npm run demo:check`. Demo commands operate on ignored local data. See [.handover/LOCAL_SETUP_AND_SECURITY.md](.handover/LOCAL_SETUP_AND_SECURITY.md).
 
 ## Technology and architecture
 

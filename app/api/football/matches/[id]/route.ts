@@ -1,3 +1,4 @@
+import { requireMatchAttendance } from "../../../../../lib/domain/match-attendance";
 import { randomUUID } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { canManageSport, requireRole } from "../../../../../lib/auth";
@@ -25,7 +26,23 @@ export async function GET(_request: NextRequest, { params }: Context) {
       const squadPlayers = playerIds.map((playerId) => store.players.find((row) => row.id === playerId && row.academyId === actor.academyId)).filter((player): player is NonNullable<typeof player> => Boolean(player));
       if (!squadPlayers.length || squadPlayers.some((player) => !isScoutEligibleForSport(player, "Football", store.sessions.filter((row) => row.academyId === actor.academyId), store.matches.filter((row) => row.academyId === actor.academyId)))) return fail("Football match reports are available only when every academy player in the squad is Ready.", 403);
     }
-    return NextResponse.json({ match, metrics: match.football ? deriveFootballMetrics(match.football) : null }, { headers: { "Cache-Control": "private, no-store" } });
+    const fixtures = actor.role === "coach" && !match.football ? store.matches.filter(row => row.academyId === actor.academyId && row.sport === "Football" && row.date <= match.date && row.id !== id && row.football).sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt)) : [];
+    const session = actor.role === "coach" ? store.sessions.find(row => row.academyId === actor.academyId && row.sport === "Football" && row.date === match.date && row.status === "closed") : undefined;
+    const attendance = actor.role === "coach" ? session?.attendance.filter(row => session.playerIds.includes(row.playerId)) ?? null : undefined;
+    const priorFormats = new Set<string>();
+    const priorOpponents = new Set<string>();
+    const previous = fixtures.flatMap(row => {
+      const { rules, homeXI, homeBench, formation, awayXI, awayBench } = row.football!;
+      const key = rules.format + ":" + rules.playersPerSide;
+      const sameOpponent = row.opponent.trim().toLowerCase() === match.opponent.trim().toLowerCase();
+      const includeAway = sameOpponent && !priorOpponents.has(key);
+      if (priorFormats.has(key) && !includeAway) return [];
+      priorFormats.add(key);
+      if (includeAway) priorOpponents.add(key);
+      return [{ rules, homeXI, homeBench, formation, opponent: includeAway ? row.opponent : "", awayXI: includeAway ? awayXI : [], awayBench: includeAway ? awayBench : [] }];
+    });
+    const profiles = actor.role === "coach" && !match.football ? (store.footballProfiles ?? []).filter(row => row.academyId === actor.academyId).map(({ playerId, primaryPosition, jerseyNumber }) => ({ playerId, primaryPosition, jerseyNumber })) : undefined;
+    return NextResponse.json({ match, previous, attendance, profiles, metrics: match.football ? deriveFootballMetrics(match.football) : null }, { headers: { "Cache-Control": "private, no-store" } });
   } catch (error) { return errorResponse(error); }
 }
 
@@ -56,7 +73,9 @@ export async function POST(request: NextRequest, { params }: Context) {
           return { id: player.id, academyPlayerId: player.id, name: player.name, position: profile?.primaryPosition, keeper: profile?.goalkeeper || profile?.primaryPosition === "GK" };
         };
         const homeXI = (body.homePlayerIds as string[]).map(academyParticipant); const homeBench = ((body.homeBenchIds as string[] | undefined) ?? []).map(academyParticipant);
-        const awayXI = (body.awayPlayers as string[]).map((name, index) => ({ id: `opp-start-${index + 1}`, name: name.trim(), keeper: name.trim().toLocaleLowerCase() === String(body.awayKeeperName ?? "").trim().toLocaleLowerCase() && Boolean(body.awayKeeperName) }));
+        requireMatchAttendance(draft, match, [...homeXI,...homeBench].map(player=>player.id));
+        if (typeof body.awayKeeperIndex !== "undefined" && (!Number.isInteger(body.awayKeeperIndex) || body.awayKeeperIndex < 0 || body.awayKeeperIndex >= body.awayPlayers.length)) return { error: "Select an opposition goalkeeper from the starting lineup.", status: 400 };
+        const awayXI = (body.awayPlayers as string[]).map((name, index) => ({ id: `opp-start-${index + 1}`, name: name.trim(), keeper: body.awayKeeperIndex !== undefined ? index === body.awayKeeperIndex : name.trim().toLocaleLowerCase() === String(body.awayKeeperName ?? "").trim().toLocaleLowerCase() && Boolean(body.awayKeeperName) }));
         const awayBench = (body.awayBench as string[]).map((name, index) => ({ id: `opp-bench-${index + 1}`, name: name.trim() }));
         const seasonId = typeof body.seasonId === "string" && body.seasonId ? body.seasonId : undefined;
         if (seasonId && !draft.seasons?.some((row) => row.id === seasonId && row.academyId === actor.academyId && row.status === "active")) return { error: "Choose an active academy season.", status: 400 };
@@ -66,6 +85,8 @@ export async function POST(request: NextRequest, { params }: Context) {
       }
       if (!match.football) return { error: "Football match has not been configured.", status: 409 };
       let football = match.football;
+      if(["start","event","finish"].includes(body.action)) requireMatchAttendance(draft,match,[...football.homeXI,...football.homeBench].flatMap(player=>player.academyPlayerId?[player.academyPlayerId]:[]));
+      if(["start","event","finish"].includes(body.action)&&match.date>new Date().toISOString().slice(0,10)) return {error:"Match events cannot be recorded before the scheduled date.",status:409};
       if (body.action === "start") football = startFootballMatch(football);
       else if (body.action === "event") {
         if (!body.event || typeof body.event !== "object" || Array.isArray(body.event) || !eventTypes.has(body.event.type) || !periods.has(body.event.period) || !["home", "away"].includes(body.event.team)) return { error: "Provide a valid Football match event.", status: 400 };

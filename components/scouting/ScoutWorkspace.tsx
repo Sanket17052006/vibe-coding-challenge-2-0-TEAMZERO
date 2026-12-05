@@ -1,6 +1,5 @@
 "use client";
 import { useEffect, useState } from "react";
-import { getPlayerSports } from "../../lib/player-display";
 
 type Player = { id: string; name: string; sport: "Cricket" | "Football"; sports?: ("Cricket" | "Football")[] };
 type Row = { id: string; playerId: string; sport: "Cricket" | "Football"; title?: string; notes?: string };
@@ -8,7 +7,7 @@ type Data = { favorites: Row[]; reports: Row[] };
 type Trial = { id: string; playerId: string; sport: "Cricket" | "Football"; status: "active" | "withdrawn" };
 export function ScoutWorkspace({ players, trials, sport, onSportChange }: { players: Player[]; trials: Trial[]; sport: "Cricket" | "Football"; onSportChange: (sport: "Cricket" | "Football") => void }) {
   const [playerId, setPlayerId] = useState(""); const [title, setTitle] = useState(""); const [notes, setNotes] = useState(""); const [data, setData] = useState<Data>({ favorites: [], reports: [] }); const [message, setMessage] = useState(""); const [busy, setBusy] = useState(false);
-  const options = players.filter((player) => getPlayerSports(player).includes(sport)); const name = (id: string) => players.find((player) => player.id === id)?.name ?? "Player";
+  const options = players.filter((player) => (player.sports ?? [player.sport]).includes(sport)); const name = (id: string) => players.find((player) => player.id === id)?.name ?? "Player";
   async function refresh() { const response = await fetch("/api/scouting", { cache: "no-store" }); const result = await response.json(); if (!response.ok) throw new Error(result.error); setData(result); }
   useEffect(() => { let current = true; fetch("/api/scouting", { cache: "no-store" }).then(async (response) => { const result = await response.json(); if (!response.ok) throw new Error(result.error); if (current) setData(result); }).catch((error) => { if (current) setMessage(error.message); }); return () => { current = false; }; }, []);
   async function act(action: string, extra: Record<string, string> = {}) { setBusy(true); setMessage(""); try { const response = await fetch("/api/scouting", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action, playerId, sport, ...extra }) }); const result = await response.json(); if (!response.ok) throw new Error(result.error); setTitle(""); setNotes(""); await refresh(); setMessage("Saved."); } catch (error) { setMessage(error instanceof Error ? error.message : "Request failed."); } finally { setBusy(false); } }

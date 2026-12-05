@@ -1,5 +1,3 @@
-import { getPlayerSports } from "../player-display.ts";
-
 type Sport = "Cricket" | "Football";
 type MatchContext = { academyId: string; date: string; sport: Sport };
 type SessionContext = { academyId: string; date: string; sport: Sport; status: "open" | "closed"; playerIds: string[]; attendance: { playerId: string; status: "Present" | "Absent" }[] };
@@ -16,15 +14,6 @@ export function getEligibleMatchPlayers<P extends PlayerContext>(match: MatchCon
     player.active &&
     roster.has(player.id) &&
     present.has(player.id) &&
-    getPlayerSports(player).includes(match.sport),
+    (player.sports ?? [player.sport]).includes(match.sport),
   );
-}
-
-export function validateMatchLineup(playerIds: string[], match: MatchContext, academyId: string, players: PlayerContext[]): string | null {
-  if (playerIds.length > 11) return `Choose up to eleven ${match.sport} players.`;
-  if (new Set(playerIds).size !== playerIds.length) return "A player can only appear once in a lineup.";
-  if (playerIds.some((playerId) => !players.some((player) => player.id === playerId && player.academyId === academyId && player.active && getPlayerSports(player).includes(match.sport)))) {
-    return `Choose active ${match.sport} players from this academy only.`;
-  }
-  return null;
 }

@@ -1,5 +1,12 @@
 # KhelGrid Development Progress
 
+## Phase 2 checkpoint (2026-12-05)
+
+Development baseline is `df8a6eb`. Phase 2 changes are local. Trial Squads uses the existing store transaction boundary with revisions, same-date reservations, and locked score snapshots. The role-scoped API preserves the separate individual scout trial-call workflow. Football has format-sized starter selectors and separate benches. Cricket and Football restore compatible academy lineups and same-opponent opposition lineups with current attendance checks.
+
+The regression suite passed 81 tests with local Node test isolation disabled due to sandbox child-process restrictions. TypeScript, the production build, Git whitespace check and demo integrity passed. The demo check counted 61 players, 399 fixtures and 325 sessions in the existing local dataset. An isolated JSON HTTP smoke passed demo sign-in for all three roles, five-player selection, idempotent generation, stale lock rejection, permanent lock and role-scoped API checks. A later roster/query smoke could not start after the local demo sign-in endpoint returned 404. No dependencies changed.
+
+Release evidence still required: isolated MongoDB transaction and concurrent assignment acceptance (see REPLICA_SET_VERIFICATION.md), visual review of roster setup and Trial Squads at 1440, 768 and 390 px, and full Phase 2 acceptance scenario coverage. The in-app browser registry exposed no browser, and Playwright/Puppeteer were not installed locally. Verify both restore actions against real fixture history, empty or partially restored rosters, and the Scout/Player views in the browser.
 ## Latest checkpoint ? 2026-12-04
 
 Branch `development`, HEAD `c610cf4`; all prior and current work remains unstaged/uncommitted. No commit, push, merge, deployment, branch deletion, production MongoDB access, real SMTP delivery or destructive reset occurred. Revised user scope is captured in `USER_REQUIREMENTS_2026-12-04.md`; it supersedes older multi-academy/multi-coach assumptions. **The full requested platform is still incomplete.**
@@ -126,3 +133,22 @@ Continue Phase 03 by closing Football rule/state gaps first: review Law 3 2026/2
 - Verification passed in Chrome at 1440 and 390 pixels for Coach login, fixture pagination, the scheduling dialog and the Football match centre. Player photo upload above 32 KB persisted after reload. A Scout Cricket query returned ranked data. The final smoke run reported no console errors after fixing duplicate innings keys. Screenshots are in the ignored local data folder with the prefix `polish-`.
 - The isolated API workflow passed schedule and duplicate checks, Cricket scoring and undo, Football scoring, completed totals in bootstrap, bulk attendance, session closure and assessment persistence. Full single-process tests, TypeScript, production build, demo integrity and whitespace checks passed.
 - For additional rendered QA, open a Cricket fixture on mobile and record a wide at an over boundary, inspect the advanced wicket dialog, and check training and development on tablet. Verify full lineup editing, scorecard import and Scout trial actions separately.
+
+## 2026-12-05 security and Round 2 checkpoint
+
+- Active branch is development. The prior merge attempt was aborted before this checkpoint. No commit, push, merge, deployment or production access occurred.
+- Fixed Scout Ready-per-sport enforcement in bootstrap, sport analytics, query candidates and shortlist endpoints. Private development CSV exports reject Scouts, and youth player development exports are blocked. Summary Cricket appearances now count toward readiness.
+- Advanced Cricket and Football setup and scoring require same-date, same-sport closed attendance with participants marked Present. Future match scoring and future session closure are rejected. Earlier Cricket innings corrections reject edits after a dependent innings exists, preventing stale chase targets. Audited latest-delivery undo remains supported.
+- Cricket scorecards have explicit innings/team selection defaulting to academy batting, using stable home/away identity. DNB is separate from a zero-ball not-out. Corrected sport format casing, compound numeric query criteria and ranges. Added shared sport display labels.
+- Corrected shortlist form layout, Football score header spacing, Cricket event chip separation and demonstration banner wrapping from the supplied screenshots. Added a reusable Cricket/Football emblem. Refresh sequence checks prevent an older bootstrap response overwriting a newer one.
+- Date maintenance backed up the isolated JSON file and shifted only generated historical fixtures/sessions into the past. A repeat dry run reported zero required shift. User-created records were preserved. Generator dates now follow the application date, and integrity tests detect future completed records.
+- MongoDB storage now has domain collections and independent innings/event/correction documents. Transactional writes apply document deltas and protect singleton invariants. Offline migration reconciliation passed against the current local JSON file. Live MongoDB/index/concurrency/migration execution remains unverified because a local replica set is unavailable. Production requires explicit reviewed migration before writes. See ROUND2_STORAGE_AND_SECURITY.md.
+- Actual checks passed: npm test (66/66), TypeScript through the production build, production build, targeted API negatives for attendance and Scout privacy/readiness, and installed Chrome at desktop/mobile for login, fixture browsing, scheduling dialog, match view, player photo persistence and Scout Cricket query. Final browser smoke recorded no console errors. npm audit reported zero installed dependency advisories, with no dependency upgrades.
+- Remaining acceptance gaps include full historical correction replay across innings, saved opposition roster workflow, explicit captain/batting-order setup, complete interactive chart coverage, role-aware synthetic event repair and full MongoDB replica-set verification. No full Round 1 score is claimed. Exact original criteria for the other fourteen numbered review items were not supplied.
+
+## 2026-12-05 final acceptance gate
+
+- Re-ran npm test (66 passed), TypeScript, production build, active demo integrity (61 players, 398 fixtures, 323 sessions), npm audit (zero advisories) and git diff --check. Offline Mongo migration reconciliation passed.
+- Reused the previously verified desktop/mobile Chrome smoke and direct API security checks for unchanged workflows.
+- Release remains blocked on actual MongoDB replica-set migration, transaction, unique-index and concurrency verification. Local mongod and mongosh are unavailable. Remaining required roster/analytics workflows and the complete 18-item acceptance evidence remain incomplete as detailed above.
+- Conditional release operations were not performed because the acceptance gate is not satisfied.

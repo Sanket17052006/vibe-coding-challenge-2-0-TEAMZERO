@@ -21,7 +21,8 @@ export async function GET(request: NextRequest) {
     if (targetId && !target) return fail("Player not found in your academy.", 404);
     if (actor.role === "player" && (!target || target.id !== actor.playerId)) return fail("Players may export only their own records.", 403);
     if (actor.role === "scout" && (!target || !sportRaw || !isSupportedSport(sportRaw) || !isScoutEligibleForSport(target, sportRaw, store.sessions.filter((row) => row.academyId === actor.academyId), store.matches.filter((row) => row.academyId === actor.academyId)))) return fail("Scouts may export reports only for Ready players in that sport.", 403);
-    const allowSport = (sport: string) => actor.role !== "coach" || canManageSport(actor, sport);
+    if(kind==="development"&&(actor.role==="scout"||actor.role==="player"&&target&&target.age<18)) return fail("Development exports require an authorised Coach or the adult player.",403);
+    const allowSport = (sport: string) => actor.role === "scout" ? sport === sportRaw : actor.role !== "coach" || canManageSport(actor, sport);
     let rows: unknown[][];
     if (kind === "attendance") {
       if (actor.role === "scout") return fail("Attendance exports are limited to academy Coaches and the player's own record.", 403);
