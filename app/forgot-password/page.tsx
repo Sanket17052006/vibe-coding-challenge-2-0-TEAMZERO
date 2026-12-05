@@ -1,4 +1,5 @@
 "use client";
+import { Brand } from "../../components/Brand";
 import { FormEvent, useState } from "react";
 import Link from "next/link";
 
@@ -23,7 +24,7 @@ export default function ForgotPasswordPage() {
   }
 
   return <main className="auth-screen"><div className="auth-frame">
-    <section className="auth-brand"><div className="brand"><span className="brand-mark">K</span>KHEL<span className="brand-light">GRID</span></div><div className="auth-brand-copy"><span className="auth-overline">SECURE ACCOUNT ACCESS</span><h1>Back in<br/><em>the game.</em></h1><p>Recover access to your academy desk.</p></div><div className="auth-brand-footer">KHELGRID · ACADEMY OPERATIONS</div></section>
+    <section className="auth-brand"><Brand/><div className="auth-brand-copy"><span className="auth-overline">SECURE ACCOUNT ACCESS</span><h1>Back in<br/><em>the game.</em></h1><p>Recover access to your academy desk.</p></div><div className="auth-brand-footer">KHELGRID · ACADEMY OPERATIONS</div></section>
     <section className="auth-card"><div className="auth-card-top"><span className="eyebrow">ACCOUNT RECOVERY</span></div><h2>Forgot password?</h2><p className="auth-intro">Enter your account email. If it is verified, we will send a secure reset link.</p>
       <form className="modal-form auth-form" onSubmit={submit}><label htmlFor="recovery-email">EMAIL ADDRESS<input id="recovery-email" name="email" type="email" autoComplete="email" required maxLength={254} placeholder="you@example.com"/></label><button className="button button-accent modal-submit" disabled={busy}>{busy ? "SENDING…" : "SEND RESET LINK"}</button></form>
       {message && <p className={`auth-status auth-status-${messageKind}`} role="status">{message}</p>}

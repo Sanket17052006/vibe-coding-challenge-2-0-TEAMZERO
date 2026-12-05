@@ -1,5 +1,6 @@
 "use client";
 
+import { Brand } from "../../components/Brand";
 import Link from "next/link";
 import { FormEvent, useState } from "react";
 
@@ -40,7 +41,7 @@ export default function RegistrationStatus() {
     <main className="auth-screen">
       <div className="auth-frame registration-status-frame">
         <aside className="auth-brand">
-          <div className="brand"><span className="brand-mark">11</span><span>KHEL<span className="brand-light">GRID</span></span><span className="brand-tag">FIELD DESK</span></div>
+          <Brand/>
           <div className="auth-brand-copy">
             <span className="auth-overline">YOUR NEXT STEP</span>
             <h1>Know where<br />you <em>stand.</em></h1>

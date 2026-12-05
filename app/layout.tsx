@@ -5,7 +5,7 @@ export const metadata: Metadata = {
   title: "KhelGrid — Academy Desk",
   description: "The operating desk for grassroots sports academies.",
   applicationName: "KhelGrid",
-  icons: { icon: "/favicon.ico", shortcut: "/favicon.ico", apple: "/favicon.ico" },
+  icons: { apple: "/icon.png" },
   appleWebApp: { capable: true, statusBarStyle: "black-translucent", title: "KhelGrid" },
 };
 

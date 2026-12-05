@@ -775,7 +775,7 @@ html,body{font-size:17px}
 .fixture-score{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .attendance-register .attendance-export-row{margin-inline:var(--register-gutter);background:#f6f8ee;border-radius:9px}
 .attendance-register{--register-gutter:clamp(12px,2vw,22px)}
-.attendance-register-tools{display:flex;align-items:end;flex-wrap:wrap;gap:.65rem;margin:0 var(--register-gutter) .85rem}
+.attendance-register-tools{display:flex;align-items:flex-end;flex-wrap:wrap;gap:.65rem;margin:0 var(--register-gutter) .85rem}
 .main-area .attendance-register-tools .session-picker{padding:0;overflow:visible;max-width:32rem;flex:1 1 16rem;min-width:0}
 .attendance-register-tools select{min-width:0;width:100%}
 .attendance-register-tools .attendance-bulk{margin:0;white-space:normal;height:auto;min-height:44px;max-width:100%}
@@ -807,4 +807,44 @@ html,body{font-size:17px}
   .squad-filters{grid-template-columns:repeat(2,minmax(0,1fr))}
   .squad-filters label:last-child:has(select){grid-column:1/-1}
   .squad-comparison li{grid-template-columns:minmax(4rem,1fr) minmax(0,1fr) auto;gap:.35rem}
+}
+
+/* Official brand assets use their native aspect ratios. */
+.khelgrid-brand{display:flex;align-items:center;justify-content:center;gap:9px;max-width:100%;padding:0;border:0;border-radius:10px;background:#091219;transition:transform .2s ease,box-shadow .2s ease;text-decoration:none}
+.khelgrid-brand img{display:block;max-width:100%;height:auto}
+.khelgrid-brand:hover{transform:translateY(-2px);box-shadow:0 0 0 1px #b7f83b75,0 5px 18px #b7f83b24}
+.khelgrid-brand:focus-visible{outline:2px solid var(--green);outline-offset:4px}
+.khelgrid-brand:active{transform:translateY(0)}
+.khelgrid-brand-hero{width:min(100%,36rem);align-self:center;overflow:hidden;animation:khelgrid-brand-enter .45s ease-out both}
+.auth-brand-official{background:#091219;justify-content:center;align-items:center;gap:1rem}
+.auth-brand-caption{color:#d6dfd0;text-align:center;margin:0;font-size:.88rem;line-height:1.45}
+.khelgrid-brand-sidebar{min-height:56px;width:100%;padding:7px 9px;justify-content:flex-start}
+.khelgrid-symbol{flex:none;width:35px}
+.khelgrid-wordmark{width:min(calc(100% - 44px),145px);min-width:0}
+.khelgrid-brand-compact{display:none}
+.sidebar .academy-select{margin-top:1.35rem;border-radius:10px;min-width:0}
+.sidebar .academy-copy{min-width:0;overflow-wrap:anywhere}
+:is(.access-workspace,.sport-request-panel){border:1px solid var(--line);border-radius:12px;min-width:0}
+.access-workspace{padding-bottom:clamp(.9rem,2vw,1.4rem)}
+.access-issued-section .pending-user,.sport-request-row{padding:.7rem .8rem;border-color:var(--line);border-radius:8px;background:#f8f9f3;min-width:0;flex-wrap:wrap}
+.access-issued-section .pending-user>span,.sport-request-row>span{min-width:0;overflow-wrap:anywhere}
+.access-issued-section .invitation-state{justify-self:start;border-radius:999px;padding:.2rem .5rem;background:#e8eedb;color:#46562d}
+:is(.access-issued-section,.sport-request-panel) .pending-user button.button{min-height:36px;height:auto;padding:.45rem .75rem;border-radius:7px;font:700 .8rem var(--sans)}
+:is(.access-issued-section,.sport-request-panel) .pending-user button.button-quiet{background:#fffefa}
+.sport-request-panel{margin-top:1rem;padding-bottom:.75rem}
+.sport-request-panel .sport-request-row{margin:.45rem 1rem}
+.sport-request-panel .access-empty-state{margin:0 1rem .35rem;padding:.75rem .85rem;border-radius:8px;background:#f5f7ed;color:#546049}
+@keyframes khelgrid-brand-enter{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+@media(max-width:860px){
+  .khelgrid-brand-compact{display:inline-flex;flex:none;padding:4px}
+  .khelgrid-brand-compact .khelgrid-symbol{width:27px}
+}
+@media(max-width:720px){
+  .auth-brand-official{padding:12px .9rem;min-height:0;gap:.35rem}
+  .auth-brand-official .khelgrid-brand-hero{width:min(72%,240px)}
+  .auth-brand-caption{font-size:.76rem}
+}
+@media(prefers-reduced-motion:reduce){
+  .khelgrid-brand{animation:none;transition:none}
+  .khelgrid-brand:hover,.khelgrid-brand:active{transform:none}
 }

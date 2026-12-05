@@ -1,4 +1,5 @@
-﻿"use client";
+"use client";
+import { Brand } from "../../components/Brand";
 import { FormEvent, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Eye, EyeOff } from "lucide-react";
@@ -42,7 +43,7 @@ export default function ResetPasswordPage() {
   }
 
   return <main className="auth-screen"><div className="auth-frame">
-    <section className="auth-brand"><div className="brand"><span className="brand-mark">K</span>KHEL<span className="brand-light">GRID</span></div><div className="auth-brand-copy"><span className="auth-overline">SECURE ACCOUNT ACCESS</span><h1>Fresh start<br/><em>ahead.</em></h1><p>Set a new password to get back to your academy desk.</p></div><div className="auth-brand-footer">KHELGRID · ACADEMY OPERATIONS</div></section>
+    <section className="auth-brand"><Brand/><div className="auth-brand-copy"><span className="auth-overline">SECURE ACCOUNT ACCESS</span><h1>Fresh start<br/><em>ahead.</em></h1><p>Set a new password to get back to your academy desk.</p></div><div className="auth-brand-footer">KHELGRID · ACADEMY OPERATIONS</div></section>
     <section className="auth-card"><div className="auth-card-top"><span className="eyebrow">ACCOUNT RECOVERY</span></div><h2>Choose a new password</h2><p className="auth-intro">Use at least 12 characters. Your new password will replace the current one.</p>
       <form className="modal-form auth-form reset-password-form" onSubmit={submit}>
         <label htmlFor="new-password">NEW PASSWORD<div className="auth-password-field"><input id="new-password" name="password" type={showPassword ? "text" : "password"} autoComplete="new-password" required minLength={12} maxLength={128} placeholder="At least 12 characters"/><button className="password-visibility" type="button" aria-label={showPassword ? "Hide password" : "Show password"} aria-pressed={showPassword} onClick={() => setShowPassword(value => !value)}>{showPassword ? <EyeOff size={16}/> : <Eye size={16}/>}</button></div></label>
