@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { canManageSport, requireRole } from "../../../../lib/auth";
 import { badRequest, errorResponse, readJsonBody } from "../../../../lib/http";
 import { mutateStore, recordAudit } from "../../../../lib/store";
+import { todayInIndia } from "../../../../lib/date-utils";
 export async function PATCH(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try { const actor = await requireRole("coach"); const { id } = await params; const body = await readJsonBody(request); if (!body) return badRequest("Send the session action as a JSON object.");
     const result = await mutateStore((state) => {
@@ -26,6 +27,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
         return { session };
       }
       if (body.action === "close") {
+        if(session.date>todayInIndia()) return {error:"A future training session cannot be closed.",status:409};
         const missing = roster.filter((p) => !session.attendance.some((a) => a.playerId === p.id));
         if (missing.length) return { error: `Mark all players before closing. ${missing.length} remain.`, status: 400 };
         session.status = "closed"; session.closedAt = new Date().toISOString(); recordAudit(state, actor.id, "session.closed", session.id, { date: session.date, sport: session.sport }); return { session };

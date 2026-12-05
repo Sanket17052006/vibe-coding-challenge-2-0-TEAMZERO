@@ -1,3 +1,4 @@
+import { requireMatchAttendance } from "../../../../../lib/domain/match-attendance";
 import { randomUUID } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { canManageSport, requireRole } from "../../../../../lib/auth";
@@ -7,6 +8,7 @@ import { createFootballRules } from "../../../../../lib/domain/football/rules";
 import { isScoutEligibleForSport } from "../../../../../lib/domain/scouting/eligibility";
 import { getStore, mutateStore, recordAudit } from "../../../../../lib/store";
 import type { FootballEvent, FootballFormat, FootballParticipant } from "../../../../../lib/types";
+import { todayInIndia } from "../../../../../lib/date-utils";
 
 type Context = { params: Promise<{ id: string }> };
 const fail = (message: string, status = 400) => NextResponse.json({ error: message }, { status });
@@ -56,6 +58,7 @@ export async function POST(request: NextRequest, { params }: Context) {
           return { id: player.id, academyPlayerId: player.id, name: player.name, position: profile?.primaryPosition, keeper: profile?.goalkeeper || profile?.primaryPosition === "GK" };
         };
         const homeXI = (body.homePlayerIds as string[]).map(academyParticipant); const homeBench = ((body.homeBenchIds as string[] | undefined) ?? []).map(academyParticipant);
+        requireMatchAttendance(draft, match, [...homeXI,...homeBench].map(player=>player.id));
         const awayXI = (body.awayPlayers as string[]).map((name, index) => ({ id: `opp-start-${index + 1}`, name: name.trim(), keeper: name.trim().toLocaleLowerCase() === String(body.awayKeeperName ?? "").trim().toLocaleLowerCase() && Boolean(body.awayKeeperName) }));
         const awayBench = (body.awayBench as string[]).map((name, index) => ({ id: `opp-bench-${index + 1}`, name: name.trim() }));
         const seasonId = typeof body.seasonId === "string" && body.seasonId ? body.seasonId : undefined;
@@ -66,6 +69,8 @@ export async function POST(request: NextRequest, { params }: Context) {
       }
       if (!match.football) return { error: "Football match has not been configured.", status: 409 };
       let football = match.football;
+      if(["start","event","finish"].includes(body.action)) requireMatchAttendance(draft,match,[...football.homeXI,...football.homeBench].flatMap(player=>player.academyPlayerId?[player.academyPlayerId]:[]));
+      if(["start","event","finish"].includes(body.action)&&match.date>todayInIndia()) return {error:"Match events cannot be recorded before the scheduled date.",status:409};
       if (body.action === "start") football = startFootballMatch(football);
       else if (body.action === "event") {
         if (!body.event || typeof body.event !== "object" || Array.isArray(body.event) || !eventTypes.has(body.event.type) || !periods.has(body.event.period) || !["home", "away"].includes(body.event.team)) return { error: "Provide a valid Football match event.", status: 400 };

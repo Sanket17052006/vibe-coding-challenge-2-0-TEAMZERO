@@ -7,7 +7,12 @@ import { appendCricketDelivery, createCricketMatchState, deriveInningsScorecard,
 import { createFootballRules } from "./domain/football/rules.ts";
 import { appendFootballEvent, createFootballMatch, deriveFootballMetrics, finishFootballMatch, startFootballMatch } from "./domain/football/engine.ts";
 
-const stamp = "2026-11-01T09:00:00.000Z";
+const demoToday = todayInIndia();
+const demoYear = Number(demoToday.slice(0,4));
+const historyEnd = Date.parse(demoToday)-86400000;
+const historyStart = Date.UTC(demoYear-3,0,8);
+const historicDate=(index:number,total:number)=>new Date(historyStart+(historyEnd-historyStart)*index/Math.max(1,total-1)).toISOString().slice(0,10);
+const stamp = historicDate(0,1)+"T09:00:00.000Z";
 const surnames = ["Soren", "Murmu", "Hansda", "Kisku", "Tudu", "Hembram", "Marandi", "Baski", "Toppo", "Das"];
 const footballGiven = ["Aarav", "Ananya", "Kabir", "Riya", "Arjun", "Meera", "Aditya", "Simran", "Rohan", "Nisha"];
 const cricketGiven = ["Priya", "Ravi", "Nisha", "Aman", "Rohit", "Meena", "Sandeep", "Poonam", "Abhishek", "Sunita"];
@@ -25,7 +30,7 @@ export function populateDemoScenarios(state: Store, count = 30): Store {
   state.schemaVersion = 3;
   const today = todayInIndia();
   const yesterday = shiftISODate(today, -1);
-  const historicalStart = "2023-01-08";
+  const historicalStart = `${demoYear-3}-01-08`;
   const historicalSpan = Math.max(0, Math.floor((Date.parse(`${yesterday}T00:00:00.000Z`) - Date.parse(`${historicalStart}T00:00:00.000Z`)) / 86_400_000));
   const historicalDate = (index: number, total: number) => shiftISODate(historicalStart, Math.floor(historicalSpan * index / Math.max(1, total - 1)));
   state.academies[0].name = "Dumka Sports Academy";
@@ -33,7 +38,7 @@ export function populateDemoScenarios(state: Store, count = 30): Store {
   state.players = []; state.matches = []; state.sessions = []; state.cricketProfiles = []; state.footballProfiles = [];
   state.users = state.users.filter((u) => !u.id.startsWith("demo-registration-"));
   state.teams = []; state.teamMemberships = []; state.developmentAssessments = []; state.developmentGoals = []; state.trainingWorkloads = [];
-  state.seasons = [2023, 2024, 2025, 2026].map((year) => ({ id: `demo-season-${year}`, academyId: "academy-demo", name: `Sample ${year} season`, startDate: `${year}-01-01`, endDate: `${year}-12-31`, status: year === 2026 ? "active" as const : "archived" as const, createdAt: stamp, updatedAt: stamp }));
+  state.seasons = [demoYear-3,demoYear-2,demoYear-1,demoYear].map((year) => ({ id: `demo-season-${year}`, academyId: "academy-demo", name: `Sample ${year} season`, startDate: `${year}-01-01`, endDate: `${year}-12-31`, status: year === demoYear ? "active" as const : "archived" as const, createdAt: stamp, updatedAt: stamp }));
   const positions = ["GK", "CB", "CB", "LB", "RB", "CDM", "CM", "CAM", "LW", "RW", "ST"] as const;
   const cricketRoles = ["wicketkeeper", "batter", "all_rounder", "fast_bowler", "spin_bowler"];
   for (const sport of ["Cricket", "Football"] as Sport[]) {
@@ -45,11 +50,11 @@ export function populateDemoScenarios(state: Store, count = 30): Store {
       if (sport === "Football") state.footballProfiles.push({ id: `profile-${id}`, academyId: player.academyId, playerId: id, primaryPosition: positions[n % positions.length], secondaryPositions: [], preferredFoot: n % 3 ? "right" : "left", goalkeeper: n % 11 === 0, preferredFormats: ["11v11"], createdAt: stamp, updatedAt: stamp });
       else state.cricketProfiles.push({ id: `profile-${id}`, academyId: player.academyId, playerId: id, primaryRole: n % 5 === 0 ? "wicketkeeper" : n % 5 === 1 ? "batter" : n % 5 === 2 ? "all_rounder" : "bowler", secondaryRoles: [], battingHand: n % 3 ? "right" : "left", battingPreferences: ["flexible"], bowlingArm: n % 5 < 2 ? "not_applicable" : "right", bowlingStyle: n % 5 < 2 ? "not_applicable" : n % 2 ? "fast" : "off_spin", wicketkeeper: n % 5 === 0, preferredFormats: ["T20", "T10"], createdAt: stamp, updatedAt: stamp });
       state.developmentGoals.push({ id: `goal-${id}`, academyId: player.academyId, playerId: id, sport, title: n % 2 ? "Improve consistency in practice" : "Build match decision making", status: "active", actorId: "demo-coach-1", createdAt: stamp, updatedAt: stamp });
-      if (n < count - 2) for (let observation = 0; observation < 3; observation++) state.developmentAssessments.push({ id: `assessment-${id}-${observation}`, academyId: player.academyId, playerId: id, sport, role: player.position!, category: "technical", metric: sport === "Football" ? "ball_control" : "batting_control", value: 2 + (n + observation) % 4, unit: "coach scale 1–5", sampleSize: 5 + observation, observedAt: `2026-11-${String(1 + observation * 7).padStart(2, "0")}`, notes: "Sample coach-entered observation", visibility: player.age < 18 ? "coach_only" : "coach_player", actorId: "demo-coach-1" });
+      if (n < count - 2) for (let observation = 0; observation < 3; observation++) state.developmentAssessments.push({ id: `assessment-${id}-${observation}`, academyId: player.academyId, playerId: id, sport, role: player.position!, category: "technical", metric: sport === "Football" ? "ball_control" : "batting_control", value: 2 + (n + observation) % 4, unit: "coach scale 1–5", sampleSize: 5 + observation, observedAt: historicDate(155+observation,160), notes: "Sample coach-entered observation", visibility: player.age < 18 ? "coach_only" : "coach_player", actorId: "demo-coach-1" });
     }
     for (let squad = 0; squad < 2; squad++) {
       const teamId = `demo-team-${sport}-${squad}`;
-      state.teams.push({ id: teamId, academyId: "academy-demo", sport, name: `${sport} ${squad ? "Development XI" : "Senior XI"}`, ageCategory: "Open", seasonId: "demo-season-2026", coachIds: ["demo-coach-1"], active: true, createdAt: stamp, updatedAt: stamp });
+      state.teams.push({ id: teamId, academyId: "academy-demo", sport, name: `${sport} ${squad ? "Development XI" : "Senior XI"}`, ageCategory: "Open", seasonId: `demo-season-${demoYear}`, coachIds: ["demo-coach-1"], active: true, createdAt: stamp, updatedAt: stamp });
       for (const p of roster.slice(squad * 11, squad * 11 + 11)) state.teamMemberships.push({ id: `member-${p.id}`, academyId: p.academyId, teamId, playerId: p.id, joinedAt: stamp });
     }
     for (let day = 0; day < 160; day++) {
@@ -112,7 +117,7 @@ export function populateDemoScenarios(state: Store, count = 30): Store {
     const base = state.users.find((u) => u.id === "demo-player-1")!;
     const player = state.players.find((p) => p.id === `DEMO-${index < 2 ? "F" : "C"}-${count - index % 2}`)!;
     if (status !== "declined") player.userId = `demo-registration-${index}`;
-    state.users.push({ ...base, id: `demo-registration-${index}`, username: `demo.request.${index}`, displayName: ["Neha Kumari", "Sahil Soren", "Ishita Das", "Ritesh Hansda"][index], email: `applicant-${index}@khelgrid.example`, emailVerifiedAt: index === 0 ? undefined : stamp, status: status as typeof base.status, playerId: player.id, requestedSports: ["Cricket", "Football"], registrationExpiresAt: "2027-01-01T00:00:00.000Z", createdAt: stamp, decidedAt: index > 1 ? stamp : undefined });
+    state.users.push({ ...base, id: `demo-registration-${index}`, username: `demo.request.${index}`, displayName: ["Neha Kumari", "Sahil Soren", "Ishita Das", "Ritesh Hansda"][index], email: `applicant-${index}@khelgrid.example`, emailVerifiedAt: index === 0 ? undefined : stamp, status: status as typeof base.status, playerId: player.id, requestedSports: ["Cricket", "Football"], registrationExpiresAt: new Date(Date.parse(demoToday)+30*86400000).toISOString(), createdAt: stamp, decidedAt: index > 1 ? stamp : undefined });
   }
   for (const profile of state.cricketProfiles) if (!validateCricketProfile(profile, profile).ok) throw new Error(`Invalid demo Cricket profile ${profile.id}`);
   for (const profile of state.footballProfiles) if (!validateFootballProfile(profile, profile).ok) throw new Error(`Invalid demo Football profile ${profile.id}`);

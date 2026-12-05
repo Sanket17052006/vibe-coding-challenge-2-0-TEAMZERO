@@ -1,4 +1,5 @@
 "use client";
+import { displayLabel } from "../../lib/display-labels";
 
 import { useEffect, useState } from "react";
 import { getPlayerSports } from "../../lib/player-display";
@@ -59,7 +60,7 @@ export function FootballCareerWorkspace({ players, role, selfPlayerId }: { playe
       {hasMatches ? <div className="football-career-stats">
         <div><span>Appearances</span><b>{metrics.appearances}</b></div>
         <div><span>Minutes</span><b>{metrics.minutes.value}</b></div>
-        <div><span>Recorded position</span><b>{data.position ?? "Unknown"}</b></div>
+        <div><span>Recorded position</span><b>{displayLabel(data.position)}</b></div>
         <div><span>Event-recorded goals</span><b>{metrics.attack.goals}</b></div>
         {metrics.legacyScore.appearances > 0 && <div><span>Coach-recorded score · {metrics.legacyScore.appearances} matches</span><b>{metrics.legacyScore.value}</b></div>}
         <div><span>Assists</span><b>{metrics.attack.assists}</b></div>

@@ -126,3 +126,30 @@ Continue Phase 03 by closing Football rule/state gaps first: review Law 3 2026/2
 - Verification passed in Chrome at 1440 and 390 pixels for Coach login, fixture pagination, the scheduling dialog and the Football match centre. Player photo upload above 32 KB persisted after reload. A Scout Cricket query returned ranked data. The final smoke run reported no console errors after fixing duplicate innings keys. Screenshots are in the ignored local data folder with the prefix `polish-`.
 - The isolated API workflow passed schedule and duplicate checks, Cricket scoring and undo, Football scoring, completed totals in bootstrap, bulk attendance, session closure and assessment persistence. Full single-process tests, TypeScript, production build, demo integrity and whitespace checks passed.
 - For additional rendered QA, open a Cricket fixture on mobile and record a wide at an over boundary, inspect the advanced wicket dialog, and check training and development on tablet. Verify full lineup editing, scorecard import and Scout trial actions separately.
+
+## 2026-12-05 security and Round 2 checkpoint
+
+- Active branch is development. The prior merge attempt was aborted before this checkpoint. No commit, push, merge, deployment or production access occurred.
+- Fixed Scout Ready-per-sport enforcement in bootstrap, sport analytics, query candidates and shortlist endpoints. Private development CSV exports reject Scouts, and youth player development exports are blocked. Summary Cricket appearances now count toward readiness.
+- Advanced Cricket and Football setup and scoring require same-date, same-sport closed attendance with participants marked Present. Future match scoring and future session closure are rejected. Earlier Cricket innings corrections reject edits after a dependent innings exists, preventing stale chase targets. Audited latest-delivery undo remains supported.
+- Cricket scorecards have explicit innings/team selection defaulting to academy batting, using stable home/away identity. DNB is separate from a zero-ball not-out. Corrected sport format casing, compound numeric query criteria and ranges. Added shared sport display labels.
+- Corrected shortlist form layout, Football score header spacing, Cricket event chip separation and demonstration banner wrapping from the supplied screenshots. Added a reusable Cricket/Football emblem. Refresh sequence checks prevent an older bootstrap response overwriting a newer one.
+- Date maintenance backed up the isolated JSON file and shifted only generated historical fixtures/sessions into the past. A repeat dry run reported zero required shift. User-created records were preserved. Generator dates now follow the application date, and integrity tests detect future completed records.
+- MongoDB keeps the existing single `appState` document with revision-checked writes. This change does not alter the MongoDB layout and needs no database migration.
+- Actual checks passed: npm test (66/66), TypeScript through the production build, production build, targeted API negatives for attendance and Scout privacy/readiness, and installed Chrome at desktop/mobile for login, fixture browsing, scheduling dialog, match view, player photo persistence and Scout Cricket query. Final browser smoke recorded no console errors. npm audit reported zero installed dependency advisories, with no dependency upgrades.
+- Remaining acceptance gaps include full historical correction replay across innings, saved opposition roster workflow, explicit captain/batting-order setup, complete interactive chart coverage and role-aware synthetic event repair. No full Round 1 score is claimed. Exact original criteria for the other fourteen numbered review items were not supplied.
+
+## 2026-12-05 final acceptance gate
+
+- Re-ran npm test (66 passed), TypeScript, production build, active demo integrity (61 players, 398 fixtures, 323 sessions), npm audit (zero advisories) and git diff --check.
+- Reused the previously verified desktop/mobile Chrome smoke and direct API security checks for unchanged workflows.
+- Remaining required roster/analytics workflows and the complete 18-item acceptance evidence remain incomplete as detailed above.
+- Conditional release operations were not performed because the acceptance gate is not satisfied.
+
+## 2026-12-05 PR #7 integration branch
+
+- Created `codex/test-khelgrid-pr-7` from the local repository's `main`, whose tree matches `test-khelgrid` `main`. PR #7's original head had three conflicts against its current base in the app page, Cricket scorer, and demo generator. Resolved them in favor of current code where it already had newer India-date and player-display logic, while retaining the PR's roster and innings UI.
+- Integrated the PR's match-day attendance and future-date enforcement, refreshed Cricket workflows, improved stat-query parsing, and updated fictional demo dates. Retained the existing single-document MongoDB `appState` store; no database migration is needed for this change.
+- Kept role access aligned: Scouts require active adult players who are Ready and registered in the requested sport; coach-only scoring and management remain coach-gated; players retain squad/self scopes. Demo shortcuts are hidden in production and the demo login API remains local-only.
+- Added regression coverage for sport-specific Scout eligibility, attendance checks and query criteria.
+- Verification after retaining the single-document MongoDB store: 80 tests passed, TypeScript passed, production build passed, and `git diff --check` passed. GitHub-hosted PR checks remain unavailable. This integration is local only and was not pushed or deployed.

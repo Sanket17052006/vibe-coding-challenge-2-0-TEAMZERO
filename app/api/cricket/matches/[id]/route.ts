@@ -1,3 +1,4 @@
+import { requireMatchAttendance } from "../../../../../lib/domain/match-attendance";
 import { randomUUID } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { canManageSport, requireRole } from "../../../../../lib/auth";
@@ -6,6 +7,7 @@ import { appendCricketDelivery, createCricketMatchState, cricketMatchResult, der
 import { createCricketRules } from "../../../../../lib/domain/cricket/rules";
 import { mutateStore, getStore, recordAudit } from "../../../../../lib/store";
 import type { CricketDismissal, CricketParticipant } from "../../../../../lib/types";
+import { todayInIndia } from "../../../../../lib/date-utils";
 
 type Context = { params: Promise<{ id: string }> };
 function responseError(message: string, status = 400) { return NextResponse.json({ error: message }, { status }); }
@@ -20,7 +22,8 @@ export async function GET(_request: NextRequest, { params }: Context) {
     if (actor.role === "player" && !match.cricket?.homeXI.some((player) => player.academyPlayerId === actor.playerId)) return responseError("You are not on this match's academy squad.", 403);
     const responseMatch = match;
     const scorecards = responseMatch.cricket?.innings.map((innings) => ({ inningsId: innings.id, battingSide: innings.battingSide, scorecard: deriveInningsScorecard(responseMatch.cricket!, innings) })) ?? [];
-    return NextResponse.json({ match: responseMatch, scorecards }, { headers: { "Cache-Control": "private, no-store" } });
+    const previous = actor.role === "coach" ? state.matches.filter(row=>row.academyId===actor.academyId&&row.id!==id&&row.sport==="Cricket"&&row.opponent.toLowerCase()===match.opponent.toLowerCase()&&row.cricket).sort((a,b)=>b.date.localeCompare(a.date))[0] : undefined;
+    return NextResponse.json({ match: responseMatch, scorecards, savedOpposition: previous?.cricket?.awayXI.map(player=>({name:player.name,keeper:player.keeper}))??[] }, { headers: { "Cache-Control": "private, no-store" } });
   } catch (error) { return errorResponse(error); }
 }
 
@@ -32,7 +35,7 @@ export async function POST(request: NextRequest, { params }: Context) {
     if (!found) return responseError("Cricket match not found.", 404);
     if (!canManageSport(actor, "Cricket")) return responseError("You are not assigned to Cricket.", 403);
     if (body.action !== "configure" && !found.cricket) return responseError("Configure Cricket rules, lineups and toss before scoring.", 409);
-    if (body.action !== "configure" && found.cricket?.phase === "completed" && body.action !== "correctDelivery") return responseError("The match is complete.", 409);
+    if (body.action !== "configure" && found.cricket?.phase === "completed" && !["correctDelivery","undoDelivery"].includes(body.action)) return responseError("The match is complete.", 409);
     if (body.action === "delivery" && typeof body.clientEventId === "string" && found.cricket?.innings.some((innings) => innings.deliveries.some((delivery) => delivery.clientEventId === body.clientEventId))) return NextResponse.json({ duplicate: true, cricket: found.cricket });
     if (body.action !== "configure" && body.expectedRevision !== found.cricket?.revision) return responseError("The scorecard changed. Refresh before recording another action.", 409);
 
@@ -53,9 +56,10 @@ export async function POST(request: NextRequest, { params }: Context) {
           if (!player) throw new Error(`Academy player ${playerId} is not eligible for the Cricket XI.`);
           return { id: player.id, academyPlayerId: player.id, name: player.name, keeper: draft.cricketProfiles?.find((profile) => profile.academyId === actor.academyId && profile.playerId === player.id)?.wicketkeeper };
         });
+        requireMatchAttendance(draft, match, home.map(player=>player.id));
         const awayKeeperName = typeof body.awayKeeperName === "string" ? body.awayKeeperName.trim().toLocaleLowerCase() : "";
         const away: CricketParticipant[] = body.awayPlayers.map((name: string, index: number) => ({ id: `opp-${index + 1}`, name: name.trim(), keeper: Boolean(awayKeeperName && name.trim().toLocaleLowerCase() === awayKeeperName) }));
-        if (home.length !== rules.playersPerSide || away.length !== rules.playersPerSide || [...home, ...away].some((player) => !player.name || player.name.length > 80) || new Set(home.map((player) => player.id)).size !== home.length || new Set(away.map((player) => player.name.toLowerCase())).size !== away.length) return { error: `Enter ${rules.playersPerSide} unique, named players for each XI.`, status: 400 };
+        if (home.length !== rules.playersPerSide || away.length !== rules.playersPerSide || [...home, ...away].some((player) => !player.name || player.name.length > 80) || new Set(home.map((player) => player.id)).size !== home.length) return { error: `Enter ${rules.playersPerSide} unique, named players for each XI.`, status: 400 };
         if (awayKeeperName && !away.some((player) => player.keeper)) return { error: "The opposition wicketkeeper name must exactly match one XI player name.", status: 400 };
         if (!["home", "away"].includes(body.tossWinner) || !["bat", "bowl"].includes(body.tossDecision)) return { error: "Record the toss winner and bat/bowl decision.", status: 400 };
         const cricket = createCricketMatchState({ format: rules.format, playersPerSide: rules.playersPerSide, rules, homeTeamName: match.teamName ?? draft.academies.find((academy) => academy.id === actor.academyId)?.name ?? "Academy", awayTeamName: match.opponent, homeXI: home, awayXI: away, tossWinner: body.tossWinner, tossDecision: body.tossDecision });
@@ -65,6 +69,8 @@ export async function POST(request: NextRequest, { params }: Context) {
       if (!match.cricket) return { error: "Cricket match is not configured.", status: 409 };
       let cricket = match.cricket;
       const startingRevision = cricket.revision;
+      if(["startInnings","delivery"].includes(body.action)) requireMatchAttendance(draft,match,cricket.homeXI.flatMap(player=>player.academyPlayerId?[player.academyPlayerId]:[]));
+      if(["startInnings","delivery"].includes(body.action)&&match.date>todayInIndia()) return {error:"Match scoring cannot be recorded before its scheduled date.",status:409};
       if (body.action === "startInnings") {
         match.cricket = startCricketInnings(cricket, { strikerId: String(body.strikerId ?? ""), nonStrikerId: String(body.nonStrikerId ?? ""), bowlerId: String(body.bowlerId ?? ""), followOn: body.followOn === true });
       } else if (body.action === "delivery") {
