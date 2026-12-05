@@ -49,6 +49,8 @@ New accounts must verify their email before signing in. Email verification does 
 
 ### Demo accounts
 
+For the hosted competition demo, explicitly set `KHELGRID_PUBLIC_DEMO=1` only on an isolated deployment containing the existing fictional academy and demo accounts. Leave it unset on a genuine academy deployment. The quick-login endpoint checks the academy, role, active account and existing demo password before issuing the standard session cookie.
+
 The sign-in screen offers **Continue as Coach**, **Continue as Player**, and **Continue as Scout**. These are real accounts in one shared academy (`EXR-2024`, "KhelGrid Premier Academy"), so actions taken by one role are visible to the others. The demo password is `demo123`.
 
 | Login | Role | Player record |

@@ -1,5 +1,8 @@
 # KhelGrid Development Progress
 
+## Competition acceptance checkpoint (2026-12-05)
+
+Work only in the TEAMZERO competition checkout on `development`, baseline `8e8e866`. Added role-scoped Trial Squad history, player cards, comparison, replacement and permanent lock confirmation. Hosted quick login is available on an explicitly opted-in isolated demo using existing accounts. Isolated API cases A–E passed. See COMPETITION_ACCEPTANCE.md for evidence and the remaining browser, live deployment and MongoDB gates. MongoDB configuration and architecture were not changed.
 ## Phase 2 checkpoint (2026-12-05)
 
 Development baseline is `df8a6eb`. Phase 2 changes are local. Trial Squads uses the existing store transaction boundary with revisions, same-date reservations, and locked score snapshots. The role-scoped API preserves the separate individual scout trial-call workflow. Football has format-sized starter selectors and separate benches. Cricket and Football restore compatible academy lineups and same-opponent opposition lineups with current attendance checks.

@@ -3,6 +3,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { canManageSport, requireRole } from "../../../lib/auth";
 import { badRequest, errorResponse, readJsonBody } from "../../../lib/http";
 import { canScoutPlayer } from "../../../lib/privacy";
+import { sportStatsForPlayer } from "../../../lib/readiness";
+import { displayLabel } from "../../../lib/display-labels";
 import { isSupportedSport } from "../../../lib/sports";
 import { getStore, mutateStore, recordAudit } from "../../../lib/store";
 import { trialPool, trialReservation, trialSquadSize } from "../../../lib/domain/scouting/trial-squad";
@@ -12,6 +14,8 @@ export async function GET() {
   try {
     const actor = await requireRole("coach", "scout", "player");
     const state = await getStore();
+    const sessions = state.sessions.filter(row => row.academyId === actor.academyId);
+    const matches = state.matches.filter(row => row.academyId === actor.academyId);
     const pools = new Map<TrialSquad["sport"], ReturnType<typeof trialPool>>();
     const squads = (state.trialSquads ?? []).filter(squad => squad.academyId === actor.academyId)
       .sort((a, b) => b.date.localeCompare(a.date)).flatMap<Record<string, unknown>>(squad => {
@@ -25,15 +29,30 @@ export async function GET() {
           const own = scores.find(row => row.playerId === actor.playerId);
           return own ? [{ ...info, included: squad.selectedIds.includes(own.playerId), average: own.average, scoredMatches: own.scoredMatches }] : [];
         }
+        const card = (row: (typeof pool)[number], score = scores.find(entry => entry.playerId === row.player.id)) => {
+          const profile = sport === "Cricket"
+            ? state.cricketProfiles?.find(entry => entry.academyId === actor.academyId && entry.playerId === row.player.id)?.primaryRole
+            : state.footballProfiles?.find(entry => entry.academyId === actor.academyId && entry.playerId === row.player.id)?.primaryPosition;
+          const stats = sportStatsForPlayer(row.player, sessions, matches).find(entry => entry.sport === sport);
+          return { playerId: row.player.id, name: row.player.name, photo: row.player.photoDataUrl,
+            position: profile ? displayLabel(profile) : row.player.sport === sport ? displayLabel(row.player.position ?? "") : "",
+            average: score?.average ?? null, scoredMatches: score?.scoredMatches ?? 0, ready: row.ready,
+            playedMatches: stats?.matches ?? null, attendance: actor.role === "coach" ? stats?.attendance ?? null : undefined };
+        };
         const selected = squad.selectedIds.flatMap(playerId => {
           const row = pool.find(entry => entry.player.id === playerId);
-          if (!row && actor.role === "scout") return [];
           if (actor.role === "scout" && (!row?.ready || !canScoutPlayer(row.player))) return [];
-          return [{ playerId, name: row?.player.name ?? "Unavailable player", photo: row?.player.photoDataUrl, average: scores.find(score => score.playerId === playerId)?.average ?? null, scoredMatches: scores.find(score => score.playerId === playerId)?.scoredMatches ?? 0 }];
+          if (row) return [card(row)];
+          const score = scores.find(entry => entry.playerId === playerId);
+          return [{ playerId, name: "Unavailable player", position: "", photo: undefined, attendance: undefined, ready: false, playedMatches: null,
+            average: score?.average ?? null, scoredMatches: score?.scoredMatches ?? 0 }];
         });
-        const candidates = actor.role === "coach" && status === "draft" ? pool.filter(row => row.ready && !squad.selectedIds.includes(row.player.id) && !trialReservation(state, squad, row.player.id))
-          .map(({player, score}) => ({ ...score, name: player.name })) : [];
-        return [{ ...info, selected, candidates }];
+        if (actor.role === "scout") return [{ id, sport, date, status, selected }];
+        const candidates = status === "draft" ? pool.filter(row => row.ready && !squad.selectedIds.includes(row.player.id)).map(row => {
+          const reserved = trialReservation(state, squad, row.player.id);
+          return { ...card(row), unavailable: reserved ? `Already assigned to the ${reserved.sport} squad on ${reserved.date}` : undefined };
+        }) : [];
+        return [{ ...info, selected, candidates, lockedAt: squad.lockedAt, manuallyAdjusted: squad.manuallyAdjusted ?? false }];
       });
     return NextResponse.json({ squads }, { headers: { "Cache-Control": "private, no-store" } });
   } catch (error) { return errorResponse(error); }
@@ -52,6 +71,7 @@ export async function POST(request: NextRequest) {
         if (!isSupportedSport(sport) || !canManageSport(actor, sport) || !state.academies.some(row => row.id === actor.academyId && row.sports?.includes(sport))) return { error: "Choose a sport offered by this academy.", status: 400 };
         if (typeof date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(date) || !Number.isFinite(Date.parse(date)) || new Date(date).toISOString().slice(0, 10) !== date) return { error: "Choose a valid trial date.", status: 400 };
         const existing = squads.find(row => row.academyId === actor.academyId && row.date === date && row.sport === sport);
+        if (existing?.status === "locked") return { error: "This squad is locked permanently. Open it from squad history.", status: 409 };
         if (existing) return { id: existing.id };
         const squad: TrialSquad = { id: randomUUID(), academyId: actor.academyId, sport, date, status: "draft", selectedIds: [], results: [], revision: 0, createdAt: now, updatedAt: now, createdBy: actor.id };
         const pool = trialPool(state, squad);
@@ -93,6 +113,7 @@ export async function POST(request: NextRequest) {
         squad.lockedBy = actor.id;
       } else if (!["add", "remove", "replace"].includes(action)) return { error: "Choose a valid squad action.", status: 400 };
       squad.results = pool.map(row => row.score);
+      if (action !== "lock") squad.manuallyAdjusted = true;
       squad.updatedAt = now;
       squad.revision++;
       recordAudit(state, actor.id, "trialSquad." + action, squad.id, { revision: squad.revision });

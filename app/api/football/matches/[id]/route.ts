@@ -16,15 +16,14 @@ const periods = new Set(["first_half", "second_half", "period_1", "period_2", "p
 
 export async function GET(_request: NextRequest, { params }: Context) {
   try {
-    const actor = await requireRole("coach", "player", "scout"); const { id } = await params; const store = await getStore();
+    const actor = await requireRole("coach", "scout"); const { id } = await params; const store = await getStore();
     const match = store.matches.find((row) => row.id === id && row.academyId === actor.academyId && row.sport === "Football");
     if (!match) return fail("Football match not found.", 404);
     if (actor.role === "coach" && !canManageSport(actor, "Football")) return fail("You are not assigned to Football.", 403);
-    if (actor.role === "player" && !match.football?.participation.some((row) => row.playerId === actor.playerId)) return fail("You are not in this match squad.", 403);
     if (actor.role === "scout") {
       const playerIds = [...(match.football?.homeXI ?? []), ...(match.football?.awayXI ?? []), ...(match.football?.homeBench ?? []), ...(match.football?.awayBench ?? [])].map((player) => player.academyPlayerId).filter((value): value is string => Boolean(value));
       const squadPlayers = playerIds.map((playerId) => store.players.find((row) => row.id === playerId && row.academyId === actor.academyId)).filter((player): player is NonNullable<typeof player> => Boolean(player));
-      if (!squadPlayers.length || squadPlayers.some((player) => !isScoutEligibleForSport(player, "Football", store.sessions.filter((row) => row.academyId === actor.academyId), store.matches.filter((row) => row.academyId === actor.academyId)))) return fail("Football match reports are available only when every academy player in the squad is Ready.", 403);
+      if (!squadPlayers.length || squadPlayers.length !== playerIds.length || squadPlayers.some((player) => !isScoutEligibleForSport(player, "Football", store.sessions.filter((row) => row.academyId === actor.academyId), store.matches.filter((row) => row.academyId === actor.academyId)))) return fail("Football match reports are available only when every academy player in the squad is Ready.", 403);
     }
     const fixtures = actor.role === "coach" && !match.football ? store.matches.filter(row => row.academyId === actor.academyId && row.sport === "Football" && row.date <= match.date && row.id !== id && row.football).sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt)) : [];
     const session = actor.role === "coach" ? store.sessions.find(row => row.academyId === actor.academyId && row.sport === "Football" && row.date === match.date && row.status === "closed") : undefined;

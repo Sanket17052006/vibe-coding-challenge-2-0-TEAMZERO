@@ -714,3 +714,30 @@ html,body{font-size:17px}
 .football-player-picker, .football-lineup-grid > * { min-width: 0; }
 .football-player-picker input, .football-player-picker select { width: 100%; }
 .football-setup .button, .cricket-setup .button, .trial-squad-actions .button { max-width: 100%; white-space: normal; }
+
+/* Trial squad history and selection */
+.squad-header,.squad-badges,.squad-card-actions {display:flex;align-items:center;flex-wrap:wrap;gap:.65rem}
+.squad-header {justify-content:space-between}
+.squad-header h2,.squad-header h3,.squad-player h4 {margin:0;overflow-wrap:anywhere}
+.squad-header p,.squad-player header p {margin:.25rem 0}
+.squad-badges > * {border-radius:999px;background:#eaf0da;padding:.35rem .75rem;font-size:.85rem}
+.squad-generate,.squad-filters,.squad-replacement,.squad-comparison {margin-block:1rem;padding:1rem;border:1px solid var(--line);border-radius:.7rem}
+.squad-generate .trial-squad-actions {margin-top:1rem}
+.squad-filters label,.squad-generate label,.squad-replacement label,.squad-comparison label {font-size:.85rem;font-weight:650;display:grid;gap:.35rem;max-width:100%}
+.squad-replacement select,.squad-filters select {width:100%;text-overflow:ellipsis}
+.squad-player-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:.75rem}
+.squad-player {background:#f8f9f1;border:1px solid var(--line);border-radius:.65rem;padding:.85rem;min-width:0}
+.squad-player header {display:flex;gap:.65rem;align-items:center}
+.squad-avatar {display:grid;place-items:center;flex:none;width:48px;height:48px;border-radius:.4rem;background:#e5ead8;font-weight:700}
+.squad-player-meta {font-size:.85rem;margin:.75rem 0 .35rem}
+.squad-player dl {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.45rem;margin:0 0 .85rem}
+.squad-player dl div {border-top:1px solid var(--line);padding-top:.35rem}
+.squad-player dt {font-size:.78rem}
+.squad-player dd {margin:0;font-weight:700;overflow-wrap:anywhere}
+.squad-comparison li {display:grid;grid-template-columns:minmax(5.5rem,1fr) minmax(0,2fr) auto}
+.squad-comparison li strong {grid-column:3}
+.squad-comparison li span {overflow-wrap:anywhere}
+.squad-bar {height:.65rem;background:#e2e8d3;border-radius:1rem;overflow:hidden}
+.squad-bar span {display:block;height:100%;background:#60781d}
+.squad-lock {width:min(34rem,calc(100% - 2rem));max-height:calc(100% - 2rem);padding:1.25rem;border:1px solid var(--line);border-radius:.75rem}
+.squad-lock::backdrop {background:#17200ab3}

@@ -21,7 +21,9 @@ export function parseStatQuery(input: string) {
   const top = Math.min(50, Math.max(1, Number(q.match(/(?:top|bottom)\s+(\d+)/)?.[1] ?? 10)));
   const lower = q.match(/(?:at least|minimum|more than|above|over)\s+(\d+(?:\.\d+)?)/);
   const upper = q.match(/(?:at most|less than|below|under)\s+(\d+(?:\.\d+)?)/);
-  const groups = q.replace(/between\s+(\d+(?:\.\d+)?)\s+and\s+(\d+(?:\.\d+)?)/g, "between $1 ~ $2").split(/\s+or\s+/);
+  const qualifiedRanking = q.match(/\b(?:by|highest|lowest|most|fewest|ranked by)\s+(.+?)\s+with\s+(.+)/);
+  const conditionsText = qualifiedRanking && findMetric(qualifiedRanking[1]) ? "with " + qualifiedRanking[2] : q;
+  const groups = conditionsText.replace(/between\s+(\d+(?:\.\d+)?)\s+and\s+(\d+(?:\.\d+)?)/g, "between $1 ~ $2").split(/\s+or\s+/);
   const unsupported: string[] = [];
   const conditionGroups = groups.map(group => group.split(/\s+and\s+/).flatMap(part => {
     const field = findMetric(part);

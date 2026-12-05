@@ -41,3 +41,12 @@ test("query parsing keeps ranking, inclusive ranges and OR alternatives distinct
   assert.equal(query.conditions[0].maximum, 8);
   assert.equal(parseStatQuery("Football players with at least 2 trophies").unsupported.length, 1);
 });
+
+test("ranking metric does not override the metric named in a qualification", () => {
+  const strikeRate = parseStatQuery("Highest strike rate with at least 100 balls faced");
+  assert.equal(strikeRate.metric, "strikeRate");
+  assert.equal(strikeRate.conditions[0].metric, "ballsFaced");
+  const football = parseStatQuery("Top five Football players by goals with at least 3 assists");
+  assert.equal(football.metric, "goals");
+  assert.equal(football.conditions[0].metric, "assists");
+});

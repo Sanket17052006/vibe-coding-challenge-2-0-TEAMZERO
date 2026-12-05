@@ -13,12 +13,10 @@ function responseError(message: string, status = 400) { return NextResponse.json
 
 export async function GET(_request: NextRequest, { params }: Context) {
   try {
-    const actor = await requireRole("coach", "player", "scout"); const { id } = await params; const state = await getStore();
+    const actor = await requireRole("coach"); const { id } = await params; const state = await getStore();
     const match = state.matches.find((entry) => entry.id === id && entry.academyId === actor.academyId && entry.sport === "Cricket");
     if (!match) return responseError("Cricket match not found.", 404);
     if (actor.role === "coach" && !canManageSport(actor, "Cricket")) return responseError("You are not assigned to Cricket.", 403);
-    if (actor.role === "scout") return responseError("Cricket scorecards are available to academy Players and Coaches only.", 403);
-    if (actor.role === "player" && !match.cricket?.homeXI.some((player) => player.academyPlayerId === actor.playerId)) return responseError("You are not on this match's academy squad.", 403);
     const responseMatch = match;
     const scorecards = responseMatch.cricket?.innings.map((innings) => ({ inningsId: innings.id, battingSide: innings.battingSide, scorecard: deriveInningsScorecard(responseMatch.cricket!, innings) })) ?? [];
     const previous = new Map<string, { format: string; size: number; homeIds: string[]; away?: { name: string; keeper?: boolean }[] }>();

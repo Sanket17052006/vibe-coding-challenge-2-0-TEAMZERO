@@ -1,0 +1,183 @@
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { randomUUID } from "node:crypto";
+import { readFile, writeFile, unlink } from "node:fs/promises";
+import { setTimeout as delay } from "node:timers/promises";
+
+const port = process.argv[2] ?? "3141";
+assert.match(port, /^\d{4,5}$/);
+const base = `http://127.0.0.1:${port}`;
+const fixture = `.local-data/acceptance-${randomUUID()}.json`;
+const seed = JSON.parse(await readFile(".local-data/fictional-demo.json", "utf8"));
+assert.equal(seed.academies.length, 1);
+assert.equal(seed.academies[0].id, "academy-demo");
+const ids = Array.from({ length: 8 }, (_, i) => `DEMO-ACCEPT-${i + 1}`);
+const academyId = "academy-demo";
+const players = ids.map((id, i) => ({
+  id, academyId, name: `Acceptance player ${i + 1}`, age: i === 1 ? 17 : 22, active: true,
+  sport: i > 5 ? "Football" : "Cricket", sports: i === 0 ? ["Cricket", "Football"] : [i > 5 ? "Football" : "Cricket"],
+}));
+players.push({ ...players[7], id: "DEMO-ACCEPT-9", name: "Acceptance player 9" });
+const users = seed.users.filter(user => ["coach.jan", "scout.rohan", "player.aarav"].includes(user.username));
+assert.equal(users.length, 3);
+users.find(user => user.role === "player").playerId = ids[5];
+const sports = ["Cricket", "Football"];
+const sessions = sports.flatMap(sport => [1, 2].map(n => {
+  const roster = players.filter(player => player.sports.includes(sport));
+  return { id: `attendance-${sport}-${n}`, academyId, sport, date: `2025-01-0${n}`, status: "closed",
+    playerIds: roster.map(player => player.id), attendance: roster.map(player => ({ playerId: player.id, status: "Present" })) };
+}));
+const matches = sessions.map(session => ({
+  id: `match-${session.id}`, academyId, sport: session.sport, date: session.date, opponent: "Acceptance XI", status: "played",
+  scores: session.playerIds.map((playerId, index) => ({ playerId, value: (10 - index) * (session.sport === "Football" ? 1 : 10) })),
+}));
+await writeFile(fixture, JSON.stringify({ academies: seed.academies, users, players, sessions, matches, trials: [], auditEvents: [] }), { flag: "wx" });
+const server = spawn(process.execPath, ["node_modules/next/dist/bin/next", "dev", "--hostname", "127.0.0.1", "--port", port], {
+  env: { ...process.env, NODE_ENV: "development", KHELGRID_DATA_FILE: fixture, KHELGRID_LOCAL_DATA: "1",
+    MONGODB_URI: "", SMTP_USER: "", SMTP_PASS: "", APP_URL: base },
+  stdio: ["ignore", "pipe", "pipe"],
+});
+let logs = "";
+for (const stream of [server.stdout, server.stderr]) stream.on("data", chunk => { logs = (logs + chunk).slice(-12000); });
+async function request(path, { method = "GET", body, cookie, expected = 200 } = {}) {
+  const response = await fetch(base + path, { method, headers: { Origin: base, "Content-Type": "application/json", ...(cookie ? { Cookie: cookie } : {}) },
+    body: body === undefined ? undefined : JSON.stringify(body), signal: AbortSignal.timeout(45000) });
+  const data = await response.json();
+  assert.equal(response.status, expected, `${method} ${path}: ${JSON.stringify(data)}`);
+  return { data, cookie: response.headers.get("set-cookie")?.split(";")[0] };
+}
+try {
+  for (let attempt = 0; !logs.includes("Ready in"); attempt++) {
+    if (attempt >= 150 || server.exitCode !== null) throw Error("Isolated acceptance server failed to start.");
+    await delay(200);
+  }
+  const [coach, scout, player] = await Promise.all(["coach", "scout", "player"].map(async role => {
+    const login = await request("/api/auth/demo", { method: "POST", body: { role } });
+    assert.ok(login.cookie);
+    return login.cookie;
+  }));
+  await request("/api/auth/demo", { method: "POST", body: { role: "constructor" }, expected: 400 });
+  await request("/api/auth/login", { method: "POST", body: { username: "coach.jan", password: "incorrect" }, expected: 401 });
+  const endpoint = "/api/trial-squads";
+  await request(endpoint, { expected: 401 });
+  const mutation = (body, expected = 200, cookie = coach) => request(endpoint, { method: "POST", body, cookie, expected });
+  const list = async cookie => (await request(endpoint, { cookie })).data.squads;
+  const find = async id => (await list(coach)).find(item => item.id === id);
+  async function generate(sport, date) {
+    return (await mutation({ action: "generate", sport, date })).data.id;
+  }
+  const date = "2030-01-02";
+  const cricketId = await generate("Cricket", date);
+  assert.equal(await generate("Cricket", date), cricketId);
+  const cricket = await find(cricketId);
+  assert.deepEqual(cricket.selected.map(row => row.playerId), ids.slice(0, 5));
+  assert.deepEqual(cricket.selected.map(row => row.average), [100, 90, 80, 70, 60]);
+  const own = (await list(player)).find(row => row.id === cricketId);
+  assert.equal(own.included, false);
+  assert.equal(own.average, 50);
+  assert.ok(!("selected" in own) && !("playerId" in own));
+  const scoutSquad = (await list(scout)).find(row => row.id === cricketId);
+  assert.deepEqual(scoutSquad.selected.map(row => row.playerId), [ids[0], ...ids.slice(2, 5)]);
+  assert.ok(!JSON.stringify(scoutSquad).includes(ids[1]));
+  assert.ok(scoutSquad.selected.every(row => row.ready && !("attendance" in row)));
+  assert.ok(!("revision" in scoutSquad) && !("candidates" in scoutSquad));
+  for (const cookie of [scout, player]) await mutation({ action: "lock", id: cricketId, revision: 0 }, 403, cookie);
+  console.log("A: Top five, sixth OUT, own average, youth privacy and role restrictions passed.");
+
+  const footballId = await generate("Football", "2030-01-03");
+  const short = await find(footballId);
+  assert.equal(short.selected.length, 4);
+  await mutation({ action: "lock", id: footballId, revision: short.revision });
+  assert.equal((await find(footballId)).status, "locked");
+  console.log("B: Four-player short squad and permanent lock passed.");
+
+  const conflictId = await generate("Football", date);
+  const conflict = await find(conflictId);
+  assert.equal(conflict.selected.length, 3);
+  const result = await mutation({ action: "add", id: conflictId, revision: conflict.revision, incomingId: ids[0] }, 409);
+  assert.match(result.data.error, /already assigned/);
+  assert.deepEqual((await find(cricketId)).selected, cricket.selected);
+  assert.deepEqual((await find(conflictId)).selected, conflict.selected);
+  await mutation({ action: "replace", id: cricketId, revision: 0, outgoingId: ids[4], incomingId: ids[5] });
+  assert.equal((await find(cricketId)).manuallyAdjusted, true);
+  assert.equal((await list(player)).find(row => row.id === cricketId).included, true);
+  console.log("C: Cross-sport conflict rejection and valid replacement passed.");
+
+  await mutation({ action: "lock", id: cricketId, revision: 0 }, 409);
+  await mutation({ action: "lock", id: cricketId, revision: 1 });
+  const locked = await find(cricketId);
+  for (const action of ["replace", "remove", "lock", "delete", "update"]) await mutation({ action, id: cricketId, revision: 2, date: "2030-02-01", sport: "Football" }, 409);
+  await mutation({ action: "generate", sport: "Cricket", date }, 409);
+  assert.deepEqual(await find(cricketId), locked);
+  console.log("D: Stale revision, locked mutations and regeneration rejected.");
+
+  const activity = { date: "2025-03-01", sport: "Cricket" };
+  const { session } = (await request("/api/sessions", { cookie: coach, method: "POST", expected: 201, body: activity })).data;
+  const sessionUrl = `/api/sessions/${session.id}`;
+  for (const [body, expected] of [
+    [{ action: "mark", playerId: ids[1], status: "Absent" }, 200],
+    [{ action: "markUnmarkedPresent" }, 200],
+    [{ action: "close" }, 200],
+    [{ action: "mark", playerId: ids[1], status: "Present" }, 409],
+  ]) await request(sessionUrl, { cookie: coach, method: "PATCH", body, expected });
+  const { match } = (await request("/api/matches", { cookie: coach, method: "POST", expected: 201, body: { ...activity, opponent: "Academy Acceptance XI" } })).data;
+  const matchUrl = `/api/matches/${match.id}`;
+  const final = { academyScore: "100", opponentScore: "80", outcome: "win" };
+  await request(matchUrl, { cookie: coach, method: "PATCH", expected: 400, body: { result: final, scores: [{ playerId: ids[1], value: 7 }] } });
+  const scored = await request(matchUrl, { cookie: coach, method: "PATCH", body: { result: final, scores: [{ playerId: ids[5], value: 7 }] } });
+  assert.equal(scored.data.match.status, "played");
+  assert.equal(scored.data.match.scores[0].playerId, ids[5]);
+  const after = (await list(player)).find(row => row.id === cricketId);
+  assert.equal(after.average, 50);
+  assert.equal(after.status, "locked");
+  const persisted = JSON.parse(await readFile(fixture, "utf8"));
+  assert.ok(persisted.trialSquads.some(row => row.id === cricketId && row.status === "locked"));
+  assert.ok(persisted.matches.some(row => row.id === match.id && row.status === "played"));
+  console.log("E: Closed attendance immutable, absent scorer refused, present score persisted and historical average unchanged.");
+  for (const sport of sports) {
+    const isCricket = sport === "Cricket";
+    const format = isCricket ? "T10" : "custom";
+    const opponent = "Acceptance Roster XI";
+    const homePlayerIds = isCricket ? [ids[0], ids[5]] : [ids[0], ids[6], ids[7]];
+    const awayPlayers = isCricket ? ["Away one", "Away two"] : ["Away one", "Away two", "Away three"];
+    const schedule = async date => (await request("/api/matches", { cookie: coach, method: "POST", expected: 201,
+      body: { date, sport, opponent, format } })).data.match;
+    const url = id => `/api/${sport.toLowerCase()}/matches/${id}`;
+    const config = { action: "configure", format, playersPerSide: homePlayerIds.length, homePlayerIds, awayPlayers,
+      ...(isCricket ? { tossWinner: "home", tossDecision: "bat", awayKeeperName: "Away one" }
+        : { homeBenchIds: [players[8].id], awayBench: ["Away substitute"], awayKeeperIndex: 0 }) };
+    const historical = await schedule("2025-01-01");
+    await request(url(historical.id), { cookie: coach, method: "POST", body: config });
+    const current = await schedule("2025-01-02");
+    const suggested = await request(url(current.id), { cookie: coach });
+    const prior = suggested.data.previous[0];
+    assert.ok(prior, `Missing ${sport} historical roster`);
+    assert.deepEqual(isCricket ? prior.homeIds : prior.homeXI.map(row => row.id), homePlayerIds);
+    assert.deepEqual((isCricket ? prior.away : prior.awayXI).map(row => row.name), awayPlayers);
+    if (!isCricket) assert.equal(prior.homeBench[0].id, players[8].id);
+    const configured = (await request(url(current.id), { cookie: coach, method: "POST", body: config })).data[sport.toLowerCase()];
+    const start = isCricket
+      ? { action: "startInnings", strikerId: homePlayerIds[0], nonStrikerId: homePlayerIds[1], bowlerId: configured.awayXI[0].id }
+      : { action: "start" };
+    const started = (await request(url(current.id), { cookie: coach, method: "POST",
+      body: { ...start, expectedRevision: configured.revision } })).data[sport.toLowerCase()];
+    assert.ok(started.revision > configured.revision);
+    await request(url(current.id), { cookie: player, expected: 403 });
+    await request(url(current.id), { cookie: coach, method: "POST", body: config, expected: 409 });
+    console.log(`${sport}: compatible roster history, setup, match start and overwrite rejection passed.`);
+  }
+  const query = await request("/api/scouting/query", { cookie: coach, method: "POST",
+    body: { query: "Ready Cricket players ranked by average match score" } });
+  assert.equal(query.data.interpretation.metric, "averageMatchScore");
+  assert.ok(query.data.rows.length >= 5);
+  console.log("Statistical query API and all three demo logins passed.");
+} catch (error) {
+  console.error(logs);
+  throw error;
+} finally {
+  if (server.exitCode === null) {
+    server.kill();
+    await Promise.race([new Promise(resolve => server.once("exit", resolve)), delay(2000)]);
+  }
+  await unlink(fixture).catch(error => { if (error.code !== "ENOENT") throw error; });
+}
