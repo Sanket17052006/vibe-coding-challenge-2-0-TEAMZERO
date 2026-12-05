@@ -18,13 +18,14 @@ function validEnvironment(overrides = {}) {
   };
 }
 
-test("SMTP configuration accepts Gmail SSL settings and rejects invalid host, port, or security", () => {
+test("SMTP configuration accepts Gmail SSL and compatible STARTTLS providers, rejects unsafe transport settings", () => {
   const configuration = readSmtpConfiguration(validEnvironment());
   assert.deepEqual(configuration, {
     host: "smtp.gmail.com", port: 465, secure: true, user: "sender@gmail.com",
     pass: "test-app-password", from: "KhelGrid <sender@gmail.com>",
   });
-  assert.throws(() => readSmtpConfiguration(validEnvironment({ SMTP_HOST: "mail.example.com" })), /smtp\.gmail\.com/);
+  assert.equal(readSmtpConfiguration(validEnvironment({ SMTP_HOST: "mail.example.com", SMTP_PORT: "587", SMTP_SECURE: "false" })).secure, false);
+  assert.throws(() => readSmtpConfiguration(validEnvironment({ SMTP_HOST: "bad host" })), /valid SMTP host/);
   assert.throws(() => readSmtpConfiguration(validEnvironment({ SMTP_PORT: "587" })), /port 465/);
   assert.throws(() => readSmtpConfiguration(validEnvironment({ SMTP_SECURE: "false" })), /SMTP_SECURE=true/);
 });

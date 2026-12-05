@@ -44,6 +44,11 @@ if (!uri) {
   process.exit(1);
 }
 
+const { isLocalMongoUri } = await import("../lib/local-mongo.ts");
+if (process.env.NODE_ENV === "production" || process.env.KHELGRID_DEMO !== "1" || !isLocalMongoUri(uri)) {
+  console.error("Demo seeding requires KHELGRID_DEMO=1 and a loopback MongoDB outside production.");
+  process.exit(1);
+}
 const client = new MongoClient(uri, { connectTimeoutMS: 8000, serverSelectionTimeoutMS: 8000 });
 try {
   await client.connect();
@@ -56,6 +61,7 @@ try {
     console.log(`Created appState in "${dbName}" with the demo academy.`);
   } else {
     const state = existing.state;
+    if (state.academies?.some((a) => a.id !== "academy-demo")) throw new Error("Refusing to merge demo data into another academy.");
     for (const key of ["academies", "users", "players", "sessions", "matches", "trials", "auditEvents", "authTokens"]) {
       if (!Array.isArray(state[key])) state[key] = [];
     }

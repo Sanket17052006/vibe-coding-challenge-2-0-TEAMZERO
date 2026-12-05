@@ -3,7 +3,7 @@ import nodemailer from "nodemailer";
 type SmtpConfiguration = {
   host: string;
   port: number;
-  secure: true;
+  secure: boolean;
   user: string;
   pass: string;
   from: string;
@@ -69,17 +69,18 @@ export function readSmtpConfiguration(env: Record<string, string | undefined> = 
   const host = env.SMTP_HOST!.trim();
   const port = Number(env.SMTP_PORT);
   const secure = env.SMTP_SECURE!.trim().toLowerCase();
-  if (host !== "smtp.gmail.com" || !Number.isInteger(port) || port !== 465 || secure !== "true") {
-    throw new Error("SMTP configuration must use smtp.gmail.com on port 465 with SMTP_SECURE=true.");
+  if (!/^[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?$/i.test(host) || ![465, 587].includes(port) || !["true", "false"].includes(secure) || (port === 465) !== (secure === "true")) {
+    throw new Error("Use a valid SMTP host and port 465 with SMTP_SECURE=true, or port 587 with SMTP_SECURE=false (required STARTTLS).");
   }
 
-  return { host, port, secure: true, user: env.SMTP_USER!.trim(), pass: env.SMTP_PASS!.trim(), from: env.EMAIL_FROM!.trim() };
+  return { host, port, secure: secure === "true", user: env.SMTP_USER!.trim(), pass: env.SMTP_PASS!.trim(), from: env.EMAIL_FROM!.trim() };
 }
 
 const nodemailerTransport: TransportFactory = (configuration) => nodemailer.createTransport({
   host: configuration.host,
   port: configuration.port,
   secure: configuration.secure,
+  requireTLS: !configuration.secure,
   auth: { user: configuration.user, pass: configuration.pass },
   connectionTimeout: 10_000,
   greetingTimeout: 10_000,
@@ -161,4 +162,18 @@ export function createSmtpEmailSender(
 }
 
 // This module is server-only: import it from API routes or other server code, never client components.
-export const sendSmtpEmail = createSmtpEmailSender();
+const realSmtpSender = createSmtpEmailSender();
+export async function sendSmtpEmail(email: OutgoingEmail): Promise<void> {
+  if (process.env.NODE_ENV !== "production" && process.env.KHELGRID_LOCAL_DATA === "1") {
+    const { mkdir, writeFile } = await import("node:fs/promises");
+    const { randomUUID } = await import("node:crypto");
+    const path = await import("node:path");
+    const directory = path.resolve(process.cwd(), ".local-data", "mail");
+    await mkdir(directory, { recursive: true });
+    await writeFile(path.join(directory, `${Date.now()}-${randomUUID()}.json`), JSON.stringify(email, null, 2), { mode: 0o600 });
+    return;
+  }
+  // Fictional demonstration addresses must never leave the application.
+  if (/\.(example|invalid|test)$/i.test(email.to.split("@")[1] ?? "")) throw new Error("SMTP delivery to fictional addresses is disabled.");
+  await realSmtpSender(email);
+}

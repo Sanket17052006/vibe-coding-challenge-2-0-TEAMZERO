@@ -1,3 +1,4 @@
+import { isAuthorizedAccount } from "./domain/accounts";
 import { cookies } from "next/headers";
 import { createHmac, timingSafeEqual, scrypt as scryptCallback } from "node:crypto";
 import { promisify } from "node:util";
@@ -18,7 +19,7 @@ function safeEqual(a: string, b: string) {
   return left.length === right.length && timingSafeEqual(left, right);
 }
 export function publicUser(user: User): PublicUser { const { id, username, displayName, role, status, playerId, coachSports, isOwner } = user; return { id, username, displayName, role, status, playerId, coachSports, isOwner }; }
-export function canManageSport(user: User, sport: string) { return user.isOwner === true || !user.coachSports || user.coachSports.includes(sport); }
+export function canManageSport(user: User, sport: string) { return user.isOwner === true || !user.coachSports || user.coachSports.includes(sport as NonNullable<User["coachSports"]>[number]); }
 export async function verifyPassword(password: string, salt: string, expected: string) {
   const actual = (await scrypt(password, salt, 64)) as Buffer;
   return safeEqual(actual.toString("hex"), expected);
@@ -38,8 +39,9 @@ export async function currentUser(): Promise<User | null> {
   try {
     const decoded = JSON.parse(Buffer.from(payload, "base64url").toString("utf8")) as { id: string; version?: number; exp: number };
     if (decoded.exp < Date.now()) return null;
-    const user = (await getStore()).users.find((entry) => entry.id === decoded.id && entry.status === "active" && emailAllowsLogin(entry) && (entry.sessionVersion ?? 0) === (decoded.version ?? 0));
-    return user ?? null;
+    const state = await getStore();
+    const user = state.users.find((entry) => entry.id === decoded.id && entry.status === "active" && emailAllowsLogin(entry) && (entry.sessionVersion ?? 0) === (decoded.version ?? 0));
+    return user && isAuthorizedAccount(state, user) ? user : null;
   } catch { return null; }
 }
 export async function requireRole(...roles: User["role"][]) {

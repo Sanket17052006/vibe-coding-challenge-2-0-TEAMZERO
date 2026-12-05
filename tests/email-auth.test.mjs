@@ -89,6 +89,23 @@ test("legacy accounts without email remain eligible to log in", () => {
   assert.equal(emailAllowsLogin({ email: "a@example.com", emailVerifiedAt: "now" }), true);
 });
 
+test("local demo mode preserves email verification requirements", () => {
+  const previousLocalData = process.env.KHELGRID_LOCAL_DATA;
+  const previousNodeEnv = process.env.NODE_ENV;
+  try {
+    process.env.KHELGRID_LOCAL_DATA = "1";
+    process.env.NODE_ENV = "development";
+    assert.equal(emailAllowsLogin({ email: "a@example.com" }), false);
+    process.env.NODE_ENV = "production";
+    assert.equal(emailAllowsLogin({ email: "a@example.com" }), false);
+  } finally {
+    if (previousLocalData === undefined) delete process.env.KHELGRID_LOCAL_DATA;
+    else process.env.KHELGRID_LOCAL_DATA = previousLocalData;
+    if (previousNodeEnv === undefined) delete process.env.NODE_ENV;
+    else process.env.NODE_ENV = previousNodeEnv;
+  }
+});
+
 test("reset tokens expire, are single-use, change password, and revoke sessions", () => {
   const state = fixture(); const expired = newToken();
   state.authTokens.push({ userId: "u1", kind: "reset", hash: expired.hash, expiresAt: new Date(1000).toISOString() });

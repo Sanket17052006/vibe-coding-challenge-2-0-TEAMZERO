@@ -1,3 +1,4 @@
+import { populateDemoScenarios } from "./demo-scenarios.ts";
 import type { Store } from "./types";
 
 /**
@@ -11,10 +12,10 @@ export const DEMO_STORE: Store = {
   academies: [
     {
       id: "academy-demo",
-      name: "KhelGrid Premier Academy",
-      location: "Mumbai, India",
+      name: "Dumka Sports Academy",
+      location: "Dumka, Jharkhand",
       code: "EXR-2024",
-      sports: ["Football", "Cricket", "Badminton"],
+      sports: ["Football", "Cricket"],
       createdAt: "2026-01-01T00:00:00.000Z",
     },
   ],
@@ -36,7 +37,7 @@ export const DEMO_STORE: Store = {
       id: "demo-player-1",
       academyId: "academy-demo",
       username: "player.aarav",
-      displayName: "Aarav",
+      displayName: "Aarav Soren",
       role: "player",
       status: "active",
       playerId: "DEMO-001",
@@ -50,7 +51,7 @@ export const DEMO_STORE: Store = {
       id: "demo-player-2",
       academyId: "academy-demo",
       username: "player.priya",
-      displayName: "Priya",
+      displayName: "Priya Kumari",
       role: "player",
       status: "active",
       playerId: "DEMO-002",
@@ -76,10 +77,13 @@ export const DEMO_STORE: Store = {
     {
       id: "DEMO-001",
       academyId: "academy-demo",
-      name: "Aarav",
+      name: "Aarav Soren",
       age: 18,
       sport: "Football",
       sports: ["Football"],
+      position: "Forward",
+      heightCm: 172,
+      weightKg: 61,
       sportRequests: [],
       active: true,
       userId: "demo-player-1",
@@ -88,10 +92,13 @@ export const DEMO_STORE: Store = {
     {
       id: "DEMO-002",
       academyId: "academy-demo",
-      name: "Priya",
+      name: "Priya Kumari",
       age: 22,
       sport: "Cricket",
       sports: ["Cricket"],
+      position: "Top-order batter",
+      heightCm: 168,
+      weightKg: 58,
       sportRequests: [],
       active: true,
       userId: "demo-player-2",
@@ -101,15 +108,22 @@ export const DEMO_STORE: Store = {
   sessions: [
     { id: "demo-session-1", academyId: "academy-demo", date: "2026-01-10", sport: "Football", playerIds: ["DEMO-001"], status: "closed", attendance: [{ playerId: "DEMO-001", status: "Present" }], createdAt: "2026-01-10T08:00:00.000Z", closedAt: "2026-01-10T10:00:00.000Z" },
     { id: "demo-session-2", academyId: "academy-demo", date: "2026-01-17", sport: "Football", playerIds: ["DEMO-001"], status: "closed", attendance: [{ playerId: "DEMO-001", status: "Present" }], createdAt: "2026-01-17T08:00:00.000Z", closedAt: "2026-01-17T10:00:00.000Z" },
+    { id: "demo-session-6", academyId: "academy-demo", date: "2026-01-24", sport: "Football", playerIds: ["DEMO-001"], status: "closed", attendance: [{ playerId: "DEMO-001", status: "Absent" }], createdAt: "2026-01-24T08:00:00.000Z", closedAt: "2026-01-24T10:00:00.000Z" },
+    { id: "demo-session-7", academyId: "academy-demo", date: "2026-01-31", sport: "Football", playerIds: ["DEMO-001"], status: "closed", attendance: [{ playerId: "DEMO-001", status: "Present" }], createdAt: "2026-01-31T08:00:00.000Z", closedAt: "2026-01-31T10:00:00.000Z" },
+    { id: "demo-session-8", academyId: "academy-demo", date: "2026-02-07", sport: "Football", playerIds: ["DEMO-001"], status: "closed", attendance: [{ playerId: "DEMO-001", status: "Present" }], createdAt: "2026-02-07T08:00:00.000Z", closedAt: "2026-02-07T10:00:00.000Z" },
     { id: "demo-session-3", academyId: "academy-demo", date: "2026-01-11", sport: "Cricket", playerIds: ["DEMO-002"], status: "closed", attendance: [{ playerId: "DEMO-002", status: "Present" }], createdAt: "2026-01-11T08:00:00.000Z", closedAt: "2026-01-11T10:00:00.000Z" },
     { id: "demo-session-4", academyId: "academy-demo", date: "2026-01-18", sport: "Cricket", playerIds: ["DEMO-002"], status: "closed", attendance: [{ playerId: "DEMO-002", status: "Present" }], createdAt: "2026-01-18T08:00:00.000Z", closedAt: "2026-01-18T10:00:00.000Z" },
-    { id: "demo-session-5", academyId: "academy-demo", date: "2026-02-07", sport: "Football", playerIds: ["DEMO-001"], status: "open", attendance: [], createdAt: "2026-02-07T08:00:00.000Z" },
+    { id: "demo-session-9", academyId: "academy-demo", date: "2026-01-25", sport: "Cricket", playerIds: ["DEMO-002"], status: "closed", attendance: [{ playerId: "DEMO-002", status: "Absent" }], createdAt: "2026-01-25T08:00:00.000Z", closedAt: "2026-01-25T10:00:00.000Z" },
+    { id: "demo-session-10", academyId: "academy-demo", date: "2026-02-01", sport: "Cricket", playerIds: ["DEMO-002"], status: "closed", attendance: [{ playerId: "DEMO-002", status: "Present" }], createdAt: "2026-02-01T08:00:00.000Z", closedAt: "2026-02-01T10:00:00.000Z" },
+    { id: "demo-session-5", academyId: "academy-demo", date: "2026-12-05", sport: "Football", playerIds: ["DEMO-001"], status: "open", attendance: [], createdAt: "2026-12-01T08:00:00.000Z" },
   ],
   matches: [
     { id: "demo-match-1", academyId: "academy-demo", date: "2026-01-10", sport: "Football", opponent: "Deoghar Dynamos", venue: "Home Ground", status: "played", scores: [{ playerId: "DEMO-001", value: 2, rating: 8 }], result: { academyScore: "3", opponentScore: "1", outcome: "win" }, lineup: ["DEMO-001"], createdAt: "2026-01-10T12:00:00.000Z" },
     { id: "demo-match-2", academyId: "academy-demo", date: "2026-01-17", sport: "Football", opponent: "Ranchi Royals", venue: "Away Ground", status: "played", scores: [{ playerId: "DEMO-001", value: 1, rating: 7 }], result: { academyScore: "2", opponentScore: "2", outcome: "draw" }, lineup: ["DEMO-001"], createdAt: "2026-01-17T12:00:00.000Z" },
+    { id: "demo-match-6", academyId: "academy-demo", date: "2026-01-31", sport: "Football", opponent: "Jamshedpur Juniors", venue: "Away Ground", status: "played", scores: [{ playerId: "DEMO-001", value: 0, rating: 7.5 }], result: { academyScore: "1", opponentScore: "0", outcome: "win" }, lineup: ["DEMO-001"], createdAt: "2026-01-31T12:00:00.000Z" },
     { id: "demo-match-3", academyId: "academy-demo", date: "2026-01-11", sport: "Cricket", opponent: "Patna Panthers", venue: "Home Ground", status: "played", scores: [{ playerId: "DEMO-002", value: 45, rating: 9 }], result: { academyScore: "160", opponentScore: "140", outcome: "win" }, createdAt: "2026-01-11T12:00:00.000Z" },
     { id: "demo-match-4", academyId: "academy-demo", date: "2026-01-18", sport: "Cricket", opponent: "Delhi Daredevils", venue: "Away Ground", status: "played", scores: [{ playerId: "DEMO-002", value: 30, rating: 8 }], result: { academyScore: "120", opponentScore: "130", outcome: "loss" }, createdAt: "2026-01-18T12:00:00.000Z" },
+    { id: "demo-match-7", academyId: "academy-demo", date: "2026-02-01", sport: "Cricket", opponent: "Ranchi Rangers", venue: "Home Ground", status: "played", scores: [{ playerId: "DEMO-002", value: 52, rating: 8.5 }], result: { academyScore: "178", opponentScore: "165", outcome: "win" }, createdAt: "2026-02-01T12:00:00.000Z" },
     { id: "demo-match-5", academyId: "academy-demo", date: "2026-02-01", sport: "Football", opponent: "Mumbai Strikers", venue: "Home Ground", status: "scheduled", scores: [], createdAt: "2026-01-20T12:00:00.000Z" },
   ],
   trials: [
@@ -124,8 +138,8 @@ export const DEMO_STORE: Store = {
 const COLLECTIONS = ["academies", "users", "players", "sessions", "matches", "trials", "auditEvents"] as const;
 
 /** Deep clone so callers can mutate freely without touching the shared constant. */
-export function cloneDemoStore(): Store {
-  return JSON.parse(JSON.stringify(DEMO_STORE)) as Store;
+export function cloneDemoStore(playersPerSport = 30): Store {
+  return populateDemoScenarios(JSON.parse(JSON.stringify(DEMO_STORE)) as Store, playersPerSport);
 }
 
 /** True when the demo academy is already present in the store. */

@@ -26,7 +26,9 @@ export function validEmail(value: string) {
   if (labels.some((label) => label.length < 1 || label.length > 63 || !/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/i.test(label))) return false;
   return labels[labels.length - 1].length >= 2 && /[a-z]/i.test(labels[labels.length - 1]);
 }
-export const emailAllowsLogin = (user: { email?: string; emailVerifiedAt?: string }) => !user.email || !!user.emailVerifiedAt;
+export const emailAllowsLogin = (user: { email?: string; emailVerifiedAt?: string }) => {
+  return !user.email || !!user.emailVerifiedAt;
+};
 export function genericForgotPasswordResult() {
   return { status: 200, body: { message: "If an account with that verified email exists, a reset link will be sent." } } as const;
 }

@@ -9,6 +9,13 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
       if (!canManageSport(actor, session.sport)) return { error: "You can only manage sessions for sports assigned to you.", status: 403 };
       if (session.status === "closed") return { error: "This session is closed and locked.", status: 409 };
       const roster = state.players.filter((p) => p.academyId === actor.academyId && (session.playerIds || []).includes(p.id));
+      if (body.action === "markUnmarkedPresent") {
+        const marked = new Set(session.attendance.map(row=>row.playerId));
+        const unmarked = roster.filter(player=>!marked.has(player.id));
+        session.attendance.push(...unmarked.map(player=>({playerId:player.id,status:"Present" as const})));
+        if (unmarked.length) recordAudit(state,actor.id,"attendance.unmarked_present",session.id,{count:unmarked.length,date:session.date,sport:session.sport});
+        return {session};
+      }
       if (body.action === "mark") {
         const { playerId, status } = body;
         if (!roster.some((p) => p.id === playerId) || !["Present", "Absent"].includes(status)) return { error: "Choose a roster player and Present or Absent.", status: 400 };

@@ -4,6 +4,7 @@ import { badRequest, errorResponse, readJsonBody } from "../../../../../lib/http
 import { mutateStore, recordAudit } from "../../../../../lib/store";
 import { randomUUID } from "node:crypto";
 import { isSupportedSport } from "../../../../../lib/sports";
+import type { Sport } from "../../../../../lib/sports";
 
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
@@ -12,8 +13,9 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     if (actor.playerId !== id) return NextResponse.json({ error: "You can only request sports for your own player profile." }, { status: 403 });
     const body = await readJsonBody(request);
     if (!body || !Array.isArray(body.sports)) return badRequest("Choose one or more academy sports to request.");
-    const sports = [...new Set(body.sports.map((value: unknown) => String(value).trim()))];
-    if (!sports.length || sports.some((sport) => !isSupportedSport(sport))) return NextResponse.json({ error: "Choose at least one supported sport." }, { status: 400 });
+    const sportValues = [...new Set(body.sports.map((value: unknown) => String(value).trim()))];
+    if (!sportValues.length || sportValues.some((sport) => !isSupportedSport(sport))) return NextResponse.json({ error: "Choose at least one supported sport." }, { status: 400 });
+    const sports = sportValues as Sport[];
     const result = await mutateStore((state) => {
       const player = state.players.find((entry) => entry.academyId === actor.academyId && entry.id === id && entry.userId === actor.id && entry.active);
       const academy = state.academies.find((entry) => entry.id === actor.academyId);

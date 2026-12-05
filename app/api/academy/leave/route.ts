@@ -11,9 +11,7 @@ export async function POST() {
       const user = state.users.find((entry) => entry.id === actor.id && entry.academyId === actor.academyId && entry.status === "active");
       if (!user) return { error: "This account is no longer active." };
       if (user.role === "coach") {
-        const activeCoaches = state.users.filter((entry) => entry.academyId === user.academyId && entry.role === "coach" && entry.status === "active");
-        if (activeCoaches.length <= 1) return { error: "The academy needs at least one active Coach. Approve another Coach before leaving." };
-        if (user.isOwner) return { error: "Transfer academy ownership to another active Coach before leaving." };
+        return { error: "The sole coach cannot leave. Use account recovery to restore access." };
       }
       user.status = "left";
       user.sessionVersion = (user.sessionVersion ?? 0) + 1;

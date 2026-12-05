@@ -1,4 +1,4 @@
-﻿# KhelGrid — Sports Desk
+# KhelGrid — Sports Desk
 
 KhelGrid is a mobile-friendly operations workspace for grassroots sports academies. It helps coaches keep player records, attendance, fixtures, results, ratings, and trial readiness in one place.
 
@@ -36,6 +36,8 @@ A trial call is an in-app shortlist decision. It does not schedule an event or s
 | Coach | Manage the academy and assigned sports, players, attendance, matches, access requests, and audit events. The academy owner can configure offered sports and transfer ownership. |
 | Player | See their own player record, attendance, match history, ratings, and active or withdrawn trial calls. Request additional academy sports for Coach approval. |
 | Scout | See eligible Ready players and their aggregate sport statistics; create or withdraw trial calls. Scouts do not administer attendance or matches. |
+
+Coaches create player records from the Players page with the player's name, age, and sport. The Coach shares the generated Player ID and academy code; the player uses both to request an account linked to that existing record. Player signup cannot create or edit a player record. Coaches can add an optional “About the player” note; it stays hidden until written and is visible on the player profile to the player and eligible Scouts. The player can edit their personal details and photo, but not the Coach's note.
 
 New accounts must verify their email before signing in. Email verification does not approve a pending academy account. Coaches still review and approve access requests. Existing accounts without an email retain the username/password login flow.
 
@@ -113,12 +115,12 @@ flowchart LR
     Copy-Item .env.example .env.local
 
    Edit only your local .env.local. Do not commit it.
-4. For local use, leave MONGODB_URI blank to use the ignored JSON data file. For email delivery, configure the SMTP variables below.
-5. Start the development server:
+4. For an isolated local preview that must not use a MongoDB connection from `.env.local`, start the local demo mode. It stores its data in the ignored `.local-data/` directory:
 
-    npm run dev
+    npm run dev:local
 
-6. Open http://localhost:3000.
+   Use the demo accounts `coach.jan`, `player.aarav`, and `scout.rohan` with password `demo123`. To use normal local JSON settings instead, leave MONGODB_URI blank and start with `npm run dev`.
+5. Open http://127.0.0.1:3000.
 
 Without MongoDB or SMTP configured, the app can be explored locally, but new accounts cannot complete email verification. Existing accounts without email can still use the existing username/password flow. Do not use real player data in an unprotected local environment.
 
@@ -152,7 +154,7 @@ The app uses Gmail SMTP over TLS on port 465. Nodemailer verifies SMTP configura
 
 ## Persistence and local development
 
-When MONGODB_URI is unset outside production, the app uses data/excelrs.json and an in-process cache. This is for local development only. The JSON data file is not a shared store and must not be used for Vercel serverless deployments.
+When MONGODB_URI is unset outside production, the app uses data/excelrs.json and an in-process cache. `npm run dev:local` explicitly ignores MONGODB_URI and uses `.local-data/player-profile-demo.json`, so local profile testing cannot reach MongoDB Atlas. These JSON stores are for local development only and must not be used for Vercel serverless deployments.
 
 With MONGODB_URI configured, the app stores its state in the appState collection and uses a shared rateLimits collection for production rate limiting. MongoDB writes use revision checks to avoid overwriting concurrent application-state updates. The current design stores academy state in one MongoDB document, so it has the MongoDB document-size limit and may serialize writes under load.
 
@@ -195,7 +197,7 @@ All request bodies are same-origin JSON and bounded by the shared request helper
 | POST /api/academy/leave | Leave an academy subject to owner and active-Coach safeguards. |
 | GET /api/audit | Return permitted academy audit events to Coaches. |
 | POST /api/players | Create a player record (Coach). |
-| PATCH /api/players/[id] | Archive or restore a player (Coach). |
+| PATCH /api/players/[id] | Update the Coach-authored player note or player-owned profile fields; archive or restore a player (Coach). |
 | POST /api/players/[id]/sports | Request sports for the signed-in Player. |
 | PATCH /api/players/[id]/sports | Approve or decline player sport requests (Coach). |
 | POST /api/sessions | Open an attendance session (Coach). |
@@ -248,3 +250,19 @@ Before proposing a change, run the tests, TypeScript check, production build, an
 ## License
 
 All rights reserved. No permission is granted to copy, modify, redistribute, publish, or use this source code without prior written permission from the project owner. Making a repository public does not grant a license.
+
+## KhelGrid 2.0 Phase 01 foundation
+
+The active sport catalogue is limited to Cricket and Football. The local demo command is cross-platform: `npm run dev:local` starts Next.js on `127.0.0.1:3000`, forces local JSON storage under `.local-data/`, and clears MongoDB and SMTP credentials for the child process. The existing `appState` MongoDB document remains the persistence boundary; revision checks protect concurrent writes. Profiles, teams, memberships, seasons, legacy archives and audit records are currently versioned fields inside that document, not separate MongoDB collections. This preserves compatibility but retains the 16 MB document ceiling and means compound indexes for those entities are not available yet. The existing `rateLimits` collection is separate.
+
+Legacy sport migration is available as a local-only dry run: `node scripts/migrate-local-sports.mjs --file=.local-data/player-profile-demo.json`. Add `--apply` only when ready to write; it writes a timestamped backup before an atomic replacement. It refuses `MONGODB_URI`, files outside the workspace, and the nested duplicate checkout. Unsupported player memberships, requests, sessions, matches, teams and academy/coach offerings are kept as full snapshots in `legacySportRecords`; existing users and audit history remain intact. JSON normalization applies this compatibility migration in memory, and the CLI supports an explicit persisted migration.
+
+Coach team APIs support seasons, assigned coaches, squad history, captaincy and jersey numbers. Cricket and Football profile APIs store independent, validated records. Legacy free-text positions are not mapped automatically. Existing score rows remain manually recorded legacy values; no delivery/event-derived or advanced metrics are inferred from them.
+
+## Cricket scoring foundation (Phase 02)
+
+Cricket rules are versioned in `lib/domain/cricket/rules.ts`; match transitions and score reconciliation are centralized in `lib/domain/cricket/scoring.ts`. The initial registry includes T10, T20, one-day, multi-day, and custom presets. Competition-specific values such as players per side, innings overs, bowling quotas, extra penalties, free-hit behavior, and follow-on threshold are stored with each match. The six-ball standard over is represented as an integer legal-ball count.
+
+Recorded deliveries are the source for scorecards and derived metrics. Career, season, format, and recent-match metrics are exposed by the Cricket analytics endpoint. Batting average, strike rate, bowling average, economy, and bowling strike rate return unavailable values when their denominators are zero. Wagon wheels and pitch maps render only delivery locations recorded by the scorer. Score corrections retain before/after events and require a reason; match updates use a revision check and the store's serialized/CAS mutation path.
+
+The registry is an initial implementation and requires competition review before official use. Rain-reduction calculations, super overs and competition tie-breakers, non-delivery retire/return and timed-out events, full multi-fielder run-out assists, and full advanced career comparisons are not implemented in this phase. Abandoned matches are retained with an auditable no-result record; revised chase targets are coach-entered with an explanation and do not calculate a DLS target.

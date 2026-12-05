@@ -8,6 +8,9 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  // Keep local dev artifacts separate so a production build cannot invalidate
+  // chunks currently being served by `next dev`.
+  distDir: process.env.NODE_ENV === "development" ? ".next-dev" : ".next",
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },

@@ -23,10 +23,10 @@ export function isSameOrigin(request: NextRequest) {
   return !fetchSite || fetchSite === "same-origin" || fetchSite === "none";
 }
 
-export async function readJsonBody(request: NextRequest): Promise<Record<string, any> | null> {
+export async function readJsonBody(request: NextRequest, maxBytes=MAX_JSON_BYTES): Promise<Record<string, any> | null> {
   if (!isSameOrigin(request)) return null;
   const declaredLength = Number(request.headers.get("content-length") || 0);
-  if (declaredLength > MAX_JSON_BYTES || !request.body) return null;
+  if (declaredLength > maxBytes || !request.body) return null;
   const reader = request.body.getReader();
   const chunks: Uint8Array[] = [];
   let total = 0;
@@ -35,7 +35,7 @@ export async function readJsonBody(request: NextRequest): Promise<Record<string,
       const { done, value } = await reader.read();
       if (done) break;
       total += value.byteLength;
-      if (total > MAX_JSON_BYTES) { await reader.cancel(); return null; }
+      if (total > maxBytes) { await reader.cancel(); return null; }
       chunks.push(value);
     }
   } catch { return null; }

@@ -2,9 +2,10 @@ import { randomUUID } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { requireRole } from "../../../lib/auth";
 import { badRequest, errorResponse, readJsonBody } from "../../../lib/http";
-import { isReadyForSport } from "../../../lib/readiness";
 import { mutateStore, recordAudit } from "../../../lib/store";
 import { Trial } from "../../../lib/types";
+import { isSupportedSport } from "../../../lib/sports";
+import { isScoutEligibleForSport } from "../../../lib/domain/scouting/eligibility";
 
 export async function POST(request: NextRequest) {
   try {
@@ -13,7 +14,7 @@ export async function POST(request: NextRequest) {
     if (!body) return badRequest("Send the trial call as a JSON object.");
     const playerId = typeof body.playerId === "string" ? body.playerId.trim() : "";
     const sport = typeof body.sport === "string" ? body.sport.trim() : "";
-    if (!playerId || !sport) return badRequest("Choose a player and sport for the trial call.");
+    if (!playerId || !isSupportedSport(sport)) return badRequest("Choose a player and a supported sport for the trial call.");
 
     const result = await mutateStore((state) => {
       const player = state.players.find((entry) => entry.academyId === actor.academyId && entry.id === playerId);
@@ -24,7 +25,7 @@ export async function POST(request: NextRequest) {
       if (!(player.sports ?? [player.sport]).includes(sport)) return { error: "This player is not registered for that sport.", status: 400 };
       const academySessions = state.sessions.filter((entry) => entry.academyId === actor.academyId);
       const academyMatches = state.matches.filter((entry) => entry.academyId === actor.academyId);
-      if (!isReadyForSport(player, sport, academySessions, academyMatches)) return { error: "This player is not Ready for that sport yet.", status: 400 };
+      if (!isScoutEligibleForSport(player, sport, academySessions, academyMatches)) return { error: "Only Ready adult players can be called for a trial in that sport.", status: 400 };
 
       const existing = state.trials.find((trial) => trial.academyId === actor.academyId && trial.playerId === playerId && trial.sport === sport && trial.scoutId === actor.id);
       if (existing?.status === "active") return { error: "You have already called this player for a trial in that sport.", status: 409 };

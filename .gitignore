@@ -1,9 +1,10 @@
 node_modules/
-.next/
+.next*/
 .vercel/
 .env*
 !.env.example
 data/
+.local-data/
 *.log
 *.tsbuildinfo
 .DS_Store
