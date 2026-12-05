@@ -1,4 +1,3 @@
-import { consistentDomainRead, domainTransaction } from "./mongo-domains";
 import { randomBytes, randomUUID, scrypt as scryptCallback } from "node:crypto";
 import { promisify } from "node:util";
 import { MongoClient } from "mongodb";
@@ -36,7 +35,7 @@ function normalizeStore(value: unknown): Store {
   const academies = Array.isArray(raw.academies) ? raw.academies : raw.academy ? [raw.academy] : [];
   const legacyAcademyId = raw.academy?.id ?? (academies.length === 1 ? academies[0].id : undefined);
   const users = raw.users.map((user) => ({ ...user, academyId: user.academyId ?? legacyAcademyId ?? "" }));
-  const players = raw.players.map((player) => ({ ...player, academyId: player.academyId ?? legacyAcademyId ?? "", sports: Array.isArray(player.sports) ? player.sports : [player.sport], sportRequests: Array.isArray(player.sportRequests) ? player.sportRequests : [] }));
+  const players = raw.players.map((player) => ({ ...player, academyId: player.academyId ?? legacyAcademyId ?? "", sports: Array.isArray(player.sports) && player.sports.length ? player.sports : [player.sport], sportRequests: Array.isArray(player.sportRequests) ? player.sportRequests : [] }));
   const seededDemoNotes: Record<string, string> = {
     "DEMO-001": "Quick movement off the ball and confident finishing in the box.",
     "DEMO-002": "Attacking batter with a steady presence through the middle overs.",
@@ -55,8 +54,8 @@ function normalizeStore(value: unknown): Store {
     players,
     sessions: raw.sessions.map((session) => ({ ...session, academyId: session.academyId ?? legacyAcademyId ?? "", playerIds: session.playerIds ?? session.attendance?.map((row) => row.playerId) ?? [] })),
     matches: raw.matches.map((match) => ({ ...match, academyId: match.academyId ?? legacyAcademyId ?? "" })),
-    trialSquads: Array.isArray(raw.trialSquads) ? raw.trialSquads : [],
     trials: Array.isArray(raw.trials) ? raw.trials.map((trial) => ({ ...trial, academyId: trial.academyId ?? legacyAcademyId ?? "", status: trial.status === "withdrawn" ? "withdrawn" : "active" })) : [],
+    trialSquads: Array.isArray(raw.trialSquads) ? raw.trialSquads : [],
     auditEvents: Array.isArray(raw.auditEvents) ? raw.auditEvents.map((event) => ({ ...event, academyId: event.academyId ?? legacyAcademyId ?? "" })) : [],
     authTokens: Array.isArray(raw.authTokens) ? raw.authTokens : [],
     cricketProfiles: Array.isArray(raw.cricketProfiles) ? raw.cricketProfiles : [],
@@ -95,10 +94,21 @@ export async function getMongoDatabase() {
 export async function getStore(): Promise<Store> {
   const client = await getMongoClient();
   if (client) {
-    const db=client.db(process.env.MONGODB_DB||"excelrs");
-    const marker=await db.collection("kg_layout").findOne({_id:"domains" as any});
-    if(marker) return normalizeStore(await consistentDomainRead(client,db));
-    throw new Error("MongoDB requires the reviewed domain migration or empty-installation initialisation command.");
+    const col = client.db(process.env.MONGODB_DB || "excelrs").collection<MongoStateDocument>("appState");
+    const doc = await col.findOne({ _id: "main" });
+    if (doc) {
+      if (typeof doc.revision !== "number") await col.updateOne({ _id: "main", revision: { $exists: false } }, { $set: { revision: 0 } });
+      return normalizeStore(doc.state);
+    }
+    const demo = LOCAL_DATA_MODE ? cloneDemoStore() : await createEmptyStore();
+    try {
+      await col.updateOne({ _id: "main" }, { $setOnInsert: { state: demo, revision: 0 } }, { upsert: true });
+    } catch (error) {
+      if (!(error && typeof error === "object" && "code" in error && error.code === 11000)) throw error;
+    }
+    const fresh = await col.findOne({ _id: "main" });
+    if (!fresh) throw new Error("Unable to initialize the MongoDB state document.");
+    return normalizeStore(fresh.state);
   }
   if (memoryStore) return memoryStore;
   try {
@@ -116,7 +126,8 @@ export async function persistStore(state: Store) {
   assertSingleAcademyState(state);
   const client = await getMongoClient();
   if (client) {
-    throw new Error("MongoDB writes must use mutateStore transactions.");
+    await client.db(process.env.MONGODB_DB || "excelrs").collection<MongoStateDocument>("appState").updateOne({ _id: "main" }, { $set: { state }, $inc: { revision: 1 } }, { upsert: true });
+    return;
   }
   writeQueue = writeQueue.catch(() => undefined).then(async () => {
     await mkdir(path.dirname(DATA_FILE), { recursive: true });
@@ -137,7 +148,22 @@ export function recordAudit(state: Store, actorId: string, action: string, targe
 
 export async function mutateStore<T>(mutator: (state: Store) => T | Promise<T>): Promise<T> {
   const client = await getMongoClient();
-  if (client) return domainTransaction(client,client.db(process.env.MONGODB_DB||"excelrs"),async state=>{archiveExpiredRegistrations(state);return mutator(state)},assertSingleAcademyState);
+  if (client) {
+    const collection = client.db(process.env.MONGODB_DB || "excelrs").collection<MongoStateDocument>("appState");
+    for (let attempt = 0; attempt < 8; attempt++) {
+      await getStore();
+      const document = await collection.findOne({ _id: "main" });
+      if (!document) continue;
+      const revision = typeof document.revision === "number" ? document.revision : 0;
+      const draft = normalizeStore(document.state);
+      archiveExpiredRegistrations(draft);
+      const output = await mutator(draft);
+      assertSingleAcademyState(draft);
+      const updated = await collection.updateOne({ _id: "main", revision }, { $set: { state: draft }, $inc: { revision: 1 } });
+      if (updated.matchedCount === 1) return output;
+    }
+    throw new Error("The academy changed during this save. Refresh the page and try again.");
+  }
   let output!: T;
   const task = mutationQueue.then(async () => {
     const state = JSON.parse(JSON.stringify(await getStore())) as Store;

@@ -2,6 +2,12 @@
 
 Authoritative checkout: `C:\Users\kaifn.KAIF\khelgrid\khelgrid-phase2`, branch `development`, TEAMZERO origin. Review baseline: `8e8e866`. The previous evaluation was for `349a8b2` and is historical.
 
+## Final storage compatibility
+
+The submission retains the single-document MongoDB store from competition main. The only state-normalization addition is optional Trial Squad persistence. The previous multi-collection proposal and its migration utility are excluded from the release. MongoDB configuration, dependencies, existing records and revision handling were not changed.
+
+Final compatibility verification: 85 automated tests, no failures. The obsolete multi-collection codec test was removed with its implementation. The isolated API fixture lacked the Trial Squad field initially. After all five mandatory scenarios, a new process reloaded all squads and reproduced the same locked results. Existing players, matches and sessions remained present. The three quick-login buttons passed in Chrome at 1440, 768 and 390 px. This verifies the shared normalizer and isolated persistence; no live MongoDB verification was performed.
+
 ## Post-correction evidence
 
 The merged development candidate passed 86 automated tests, TypeScript, the final production build, demo integrity and the dependency audit with zero known vulnerabilities. All five Phase 2 API scenarios passed. Local credential login/logout, role enforcement and Cricket/Football/dual-sport creation passed. Chrome rendered the Coach, Scout and Player Trial Squad views at 1440, 768 and 390 px using all three existing demo buttons. Both sports passed compatible roster history, setup and start through direct API tests. See FINAL_JUDGE_EVALUATION.md for the revised verdicts and exact deductions.
@@ -12,7 +18,7 @@ The old evidence below is historical. The live submission URL and full browser r
 | Criterion | Requirement | Verdict | Evidence and limitation |
 |---|---|---|---|
 | 01 | Next.js | Met | App Router and API production build, `app/page.tsx:1`. |
-| 02 | MongoDB storage | Unverified | The existing transaction implementation remains in `lib/mongo-domains.ts:102`. JSON persistence was verified through an isolated server. Live MongoDB persistence, indexes and concurrency were not exercised. Storage architecture changes and the earlier architectural deduction are outside this submission's corrective scope. |
+| 02 | MongoDB storage | Unverified | The single-document revision-checked implementation is in `lib/store.ts`. JSON persistence was verified through an isolated server. Live MongoDB persistence, indexes and concurrency were not exercised. Storage architecture changes and the earlier architectural deduction are outside this submission's corrective scope. |
 | 03 | In-app login | Partly Met | All three local demo logins and bad-password rejection passed in `scripts/smoke-phase2.mjs:57`. Authentication and recovery regressions passed. Hosted demo and browser logout still need verification. |
 | 04 | Three roles | Met | `lib/auth.ts:46` enforces the three roles. Trial Squad API read/mutation permissions and account-domain tests passed. |
 | 05 | Live link | Unverified | `README.md:230` documents deployment. A submitted live URL was not available in the checkout. |

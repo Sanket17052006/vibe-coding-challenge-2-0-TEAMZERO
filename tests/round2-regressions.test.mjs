@@ -6,7 +6,6 @@ import { requireMatchAttendance } from "../lib/domain/match-attendance.ts";
 import { sportStatsForPlayer } from "../lib/readiness.ts";
 import { parseStatQuery } from "../lib/domain/scouting/stat-query.ts";
 import { displayLabel } from "../lib/display-labels.ts";
-import { encodeDomainStore,decodeDomainStore } from "../lib/mongo-domains.ts";
 
 const player={id:"p",academyId:"a",name:"Same Name",age:20,sport:"Cricket",active:true};
 const sessions=[1,2,3,4].map(n=>({id:"s"+n,academyId:"a",sport:"Cricket",date:"2026-01-0"+n,status:"closed",playerIds:["p"],attendance:[{playerId:"p",status:n===4?"Absent":"Present"}]}));
@@ -42,15 +41,6 @@ test("compound thresholds remain attached to their metric and ranges are retaine
   assert.equal(range.maximum,90);
   assert.equal(displayLabel("spin_bolwer"),"Spin Bowler");
 });
-test("Mongo domain encoding preserves empty arrays and separates match event documents",()=>{
-  const state={schemaVersion:3,players:[],matches:[{id:"m",cricket:{innings:[{id:"i",deliveries:[{id:"d",clientEventId:"client"}]}],corrections:[]},football:{events:[{id:"f",clientEventId:"client-f"}],corrections:[]}}]};
-  const encoded=encodeDomainStore(state);
-  assert.equal(encoded.get("cricketDeliveries").size,1);
-  assert.equal(encoded.get("footballEvents").size,1);
-  assert.equal(encoded.get("matches").get("m").value.cricket.innings,undefined);
-  assert.deepEqual(decodeDomainStore(encoded),state);
-});
-
 test("Scout readiness requires registration in the requested sport",()=>{
   assert.equal(isScoutEligibleForSport({...player,sports:["Football"]},"Cricket",sessions,matches),false);
 });

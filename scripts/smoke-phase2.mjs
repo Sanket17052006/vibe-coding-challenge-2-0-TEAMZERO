@@ -6,7 +6,7 @@ import { setTimeout as delay } from "node:timers/promises";
 
 const port = process.argv[2] ?? "3141";
 assert.match(port, /^\d{4,5}$/);
-const base = `http://127.0.0.1:${port}`;
+let base = `http://127.0.0.1:${port}`;
 const fixture = `.local-data/acceptance-${randomUUID()}.json`;
 const seed = JSON.parse(await readFile(".local-data/fictional-demo.json", "utf8"));
 assert.equal(seed.academies.length, 1);
@@ -32,13 +32,30 @@ const matches = sessions.map(session => ({
   scores: session.playerIds.map((playerId, index) => ({ playerId, value: (10 - index) * (session.sport === "Football" ? 1 : 10) })),
 }));
 await writeFile(fixture, JSON.stringify({ academies: seed.academies, users, players: [...players, { ...players[0], id: "DEMO-FOREIGN", academyId: "other-academy" }], sessions, matches, trials: [], auditEvents: [] }), { flag: "wx" });
-const server = spawn(process.execPath, ["node_modules/next/dist/bin/next", "dev", "--hostname", "127.0.0.1", "--port", port], {
-  env: { ...process.env, NODE_ENV: "development", KHELGRID_DATA_FILE: fixture, KHELGRID_LOCAL_DATA: "1",
-    MONGODB_URI: "", SMTP_USER: "", SMTP_PASS: "", APP_URL: base },
-  stdio: ["ignore", "pipe", "pipe"],
-});
 let logs = "";
-for (const stream of [server.stdout, server.stderr]) stream.on("data", chunk => { logs = (logs + chunk).slice(-12000); });
+function startServer(port) {
+  logs = "";
+  const child = spawn(process.execPath, ["node_modules/next/dist/bin/next", "dev", "--hostname", "127.0.0.1", "--port", port], {
+    env: { ...process.env, NODE_ENV: "development", KHELGRID_DATA_FILE: fixture, KHELGRID_LOCAL_DATA: "1",
+      MONGODB_URI: "", SMTP_USER: "", SMTP_PASS: "", APP_URL: base },
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+  for (const stream of [child.stdout, child.stderr]) stream.on("data", chunk => { logs = (logs + chunk).slice(-12000); });
+  return child;
+}
+async function ready(child) {
+  for (let attempt = 0; !logs.includes("Ready in"); attempt++) {
+    if (attempt >= 150 || child.exitCode !== null) throw Error("Isolated acceptance server failed to start.");
+    await delay(200);
+  }
+}
+async function stop(child) {
+  if (child.exitCode !== null || child.signalCode !== null) return;
+  const exited = new Promise(resolve => child.once("exit", resolve));
+  child.kill();
+  await Promise.race([exited, delay(5000).then(() => { throw Error("Isolated server failed to stop."); })]);
+}
+let server = startServer(port);
 async function request(path, { method = "GET", body, cookie, expected = 200 } = {}) {
   const response = await fetch(base + path, { method, headers: { Origin: base, "Content-Type": "application/json", ...(cookie ? { Cookie: cookie } : {}) },
     body: body === undefined ? undefined : JSON.stringify(body), signal: AbortSignal.timeout(45000) });
@@ -47,10 +64,7 @@ async function request(path, { method = "GET", body, cookie, expected = 200 } = 
   return { data, cookie: response.headers.get("set-cookie")?.split(";")[0] };
 }
 try {
-  for (let attempt = 0; !logs.includes("Ready in"); attempt++) {
-    if (attempt >= 150 || server.exitCode !== null) throw Error("Isolated acceptance server failed to start.");
-    await delay(200);
-  }
+  await ready(server);
   const [coach, scout, player] = await Promise.all(["coach", "scout", "player"].map(async role => {
     const login = await request("/api/auth/demo", { method: "POST", body: { role } });
     assert.ok(login.cookie);
@@ -91,6 +105,7 @@ try {
     return (await mutation({ action: "generate", sport, date })).data.id;
   }
   const date = "2030-01-02";
+  assert.deepEqual(await list(coach), [], "Older fixtures without trialSquads must load as an empty list");
   const cricketId = await generate("Cricket", date);
   assert.equal(await generate("Cricket", date), cricketId);
   const cricket = await find(cricketId);
@@ -199,13 +214,25 @@ try {
     const { checkRenderedTrialSquads } = await import("./smoke-phase2-browser.mjs");
     await checkRenderedTrialSquads(base, process.env.KHELGRID_SMOKE_CHROME);
   }
+  const squadsBeforeRestart = await list(coach);
+  await stop(server);
+  const restartPort = String(Number(port) + 1);
+  assert.ok(Number(restartPort) <= 65535);
+  base = `http://127.0.0.1:${restartPort}`;
+  server = startServer(restartPort);
+  await ready(server);
+  const restartedCoach = (await request("/api/auth/demo", { method: "POST", body: { role: "coach" } })).cookie;
+  assert.deepEqual(await list(restartedCoach), squadsBeforeRestart);
+  const restarted = (await request("/api/bootstrap", { cookie: restartedCoach })).data;
+  assert.ok(sessions.every(row => restarted.sessions.some(saved => saved.id === row.id)));
+  assert.ok(matches.every(row => restarted.matches.some(saved => saved.id === row.id)));
+  assert.ok(players.every(row => restarted.players.some(saved => saved.id === row.id)));
+  await mutation({ action: "remove", id: cricketId, revision: 2 }, 409, restartedCoach);
+  console.log("Restart: existing players, sessions and matches retained, all Trial Squads reloaded and the lock remained enforced.");
 } catch (error) {
   console.error(logs);
   throw error;
 } finally {
-  if (server.exitCode === null) {
-    server.kill();
-    await Promise.race([new Promise(resolve => server.once("exit", resolve)), delay(2000)]);
-  }
-  await unlink(fixture).catch(error => { if (error.code !== "ENOENT") throw error; });
+  try { await stop(server); }
+  finally { await unlink(fixture).catch(error => { if (error.code !== "ENOENT") throw error; }); }
 }
